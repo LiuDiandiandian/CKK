@@ -13,7 +13,7 @@ from ckk import SEED
 from ckk.pack_loader import canonical, read_data
 from ckk.terminology import normalize_name
 
-from benchmarks.runners.common import RESULTS, atomic_write, dataset, trace_path
+from benchmarks.runners.common import RESULTS, ROOT, atomic_write, dataset, file_sha256, trace_path
 
 B = 1000
 _BOOT_BATCH = 100
@@ -74,7 +74,8 @@ def pairs(metric: Metric, other: Metric):
         return None, "", 0
 
     def sample(source):
-        return np.array([float(source.aggregation(np.array([source.values[key]]))) for key in common])
+        values = np.asarray([source.values[key] for key in common], dtype=float)
+        return source.aggregation(values[:, np.newaxis, :])
 
     first, second = sample(metric), sample(other)
     valid = np.isfinite(first) & np.isfinite(second)
@@ -377,6 +378,12 @@ def summarize():
     from benchmarks.runners.run_exp3_patient_dual import BLIND_GROUP, GROUPS as PATIENT
 
     metadata = read_data(RESULTS / "run_metadata.json")
+    script = ROOT / "benchmarks/metrics/summarize.py"
+    metadata["aggregation_code"] = {
+        "path": script.relative_to(ROOT).as_posix(),
+        "sha256": file_sha256(script),
+    }
+    atomic_write(RESULTS / "run_metadata.json", canonical(metadata) + "\n")
     run_id = metadata["run_id"]
     clinical_ids = [case["question_id"] for case in dataset("bench_clinical_cdss.jsonl")]
     patient_ids = [case["question_id"] for case in dataset("bench_patient_edu.jsonl")]
