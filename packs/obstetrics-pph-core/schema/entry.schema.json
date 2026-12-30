@@ -1,0 +1,771 @@
+{
+  "$defs": {
+    "ApplicabilityScope": {
+      "additionalProperties": false,
+      "properties": {
+        "specialty": {
+          "default": "obstetrics",
+          "minLength": 1,
+          "title": "Specialty",
+          "type": "string"
+        },
+        "gestational_weeks_min": {
+          "anyOf": [
+            {
+              "maximum": 45,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Gestational Weeks Min"
+        },
+        "gestational_weeks_max": {
+          "anyOf": [
+            {
+              "maximum": 45,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Gestational Weeks Max"
+        },
+        "stages": {
+          "items": {
+            "$ref": "#/$defs/PregnancyStage"
+          },
+          "minItems": 1,
+          "title": "Stages",
+          "type": "array"
+        },
+        "target_population": {
+          "minLength": 1,
+          "title": "Target Population",
+          "type": "string"
+        },
+        "exclusion_conditions": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Exclusion Conditions",
+          "type": "array"
+        }
+      },
+      "required": [
+        "gestational_weeks_min",
+        "gestational_weeks_max",
+        "stages",
+        "target_population",
+        "exclusion_conditions"
+      ],
+      "title": "ApplicabilityScope",
+      "type": "object"
+    },
+    "AuthorityTier": {
+      "enum": [
+        "hospital_protocol",
+        "national_guideline",
+        "intl_guideline",
+        "expert_consensus",
+        "textbook_drug_label",
+        "unverified_web"
+      ],
+      "title": "AuthorityTier",
+      "type": "string"
+    },
+    "CodedAction": {
+      "additionalProperties": false,
+      "properties": {
+        "action_text": {
+          "minLength": 1,
+          "title": "Action Text",
+          "type": "string"
+        },
+        "action_type": {
+          "enum": [
+            "diagnose",
+            "medicate",
+            "monitor",
+            "refer_admit",
+            "deliver",
+            "educate"
+          ],
+          "title": "Action Type",
+          "type": "string"
+        },
+        "standard_code": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Standard Code"
+        },
+        "dosage_spec": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Dosage Spec"
+        }
+      },
+      "required": [
+        "action_text",
+        "action_type",
+        "standard_code",
+        "dosage_spec"
+      ],
+      "title": "CodedAction",
+      "type": "object"
+    },
+    "ConditionClause": {
+      "additionalProperties": false,
+      "properties": {
+        "metric": {
+          "minLength": 1,
+          "title": "Metric",
+          "type": "string"
+        },
+        "standard_code": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Standard Code"
+        },
+        "operator": {
+          "enum": [
+            "<",
+            "<=",
+            ">",
+            ">=",
+            "==",
+            "!=",
+            "in",
+            "present"
+          ],
+          "title": "Operator",
+          "type": "string"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "boolean"
+            },
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          ],
+          "title": "Value"
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Unit"
+        }
+      },
+      "required": [
+        "metric",
+        "standard_code",
+        "operator",
+        "value",
+        "unit"
+      ],
+      "title": "ConditionClause",
+      "type": "object"
+    },
+    "ContraindicationItem": {
+      "additionalProperties": false,
+      "properties": {
+        "item_name": {
+          "minLength": 1,
+          "title": "Item Name",
+          "type": "string"
+        },
+        "standard_code": {
+          "minLength": 1,
+          "title": "Standard Code",
+          "type": "string"
+        },
+        "severity": {
+          "enum": [
+            "absolute",
+            "relative"
+          ],
+          "title": "Severity",
+          "type": "string"
+        },
+        "reason": {
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "item_name",
+        "standard_code",
+        "severity",
+        "reason"
+      ],
+      "title": "ContraindicationItem",
+      "type": "object"
+    },
+    "DualLayerExpression": {
+      "additionalProperties": false,
+      "properties": {
+        "clinician_layer": {
+          "minLength": 1,
+          "title": "Clinician Layer",
+          "type": "string"
+        },
+        "patient_layer": {
+          "$ref": "#/$defs/PatientExpression"
+        }
+      },
+      "required": [
+        "clinician_layer",
+        "patient_layer"
+      ],
+      "title": "DualLayerExpression",
+      "type": "object"
+    },
+    "EntryStatus": {
+      "enum": [
+        "draft",
+        "auto_validated",
+        "first_reviewed",
+        "dual_reviewed",
+        "published",
+        "rejected",
+        "deprecated"
+      ],
+      "title": "EntryStatus",
+      "type": "string"
+    },
+    "GovernanceRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "extractor_version": {
+          "minLength": 1,
+          "title": "Extractor Version",
+          "type": "string"
+        },
+        "reviews": {
+          "items": {
+            "$ref": "#/$defs/ReviewSignature"
+          },
+          "title": "Reviews",
+          "type": "array"
+        }
+      },
+      "required": [
+        "extractor_version",
+        "reviews"
+      ],
+      "title": "GovernanceRecord",
+      "type": "object"
+    },
+    "GraphTriple": {
+      "additionalProperties": false,
+      "properties": {
+        "subject_code": {
+          "minLength": 1,
+          "title": "Subject Code",
+          "type": "string"
+        },
+        "subject_name": {
+          "minLength": 1,
+          "title": "Subject Name",
+          "type": "string"
+        },
+        "predicate": {
+          "enum": [
+            "HAS_SYMPTOM",
+            "DIAGNOSED_BY",
+            "TREATED_BY",
+            "CONTRAINDICATES",
+            "REQUIRES_MONITORING",
+            "ESCALATES_TO"
+          ],
+          "title": "Predicate",
+          "type": "string"
+        },
+        "object_code": {
+          "minLength": 1,
+          "title": "Object Code",
+          "type": "string"
+        },
+        "object_name": {
+          "minLength": 1,
+          "title": "Object Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "subject_code",
+        "subject_name",
+        "predicate",
+        "object_code",
+        "object_name"
+      ],
+      "title": "GraphTriple",
+      "type": "object"
+    },
+    "KnowledgeLevel": {
+      "enum": [
+        "L1",
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "title": "KnowledgeLevel",
+      "type": "string"
+    },
+    "KnowledgeType": {
+      "enum": [
+        "recommendation",
+        "criteria",
+        "medication_rule",
+        "concept",
+        "case_reference",
+        "patient_faq"
+      ],
+      "title": "KnowledgeType",
+      "type": "string"
+    },
+    "PatientExpression": {
+      "additionalProperties": false,
+      "properties": {
+        "summary": {
+          "minLength": 1,
+          "title": "Summary",
+          "type": "string"
+        },
+        "action_guide": {
+          "minLength": 1,
+          "title": "Action Guide",
+          "type": "string"
+        },
+        "red_flag_prompts": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Red Flag Prompts",
+          "type": "array"
+        },
+        "prohibited_actions": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Prohibited Actions",
+          "type": "array"
+        },
+        "safety_disclaimer": {
+          "title": "Safety Disclaimer",
+          "type": "string"
+        }
+      },
+      "required": [
+        "summary",
+        "action_guide",
+        "red_flag_prompts",
+        "prohibited_actions",
+        "safety_disclaimer"
+      ],
+      "title": "PatientExpression",
+      "type": "object"
+    },
+    "PregnancyStage": {
+      "enum": [
+        "preconception",
+        "trimester_1",
+        "trimester_2",
+        "trimester_3",
+        "intrapartum",
+        "postpartum",
+        "all_pregnancy"
+      ],
+      "title": "PregnancyStage",
+      "type": "string"
+    },
+    "ReviewSignature": {
+      "additionalProperties": false,
+      "properties": {
+        "reviewer_id": {
+          "minLength": 1,
+          "title": "Reviewer Id",
+          "type": "string"
+        },
+        "role": {
+          "minLength": 1,
+          "title": "Role",
+          "type": "string"
+        },
+        "decision": {
+          "minLength": 1,
+          "title": "Decision",
+          "type": "string"
+        },
+        "modified_fields": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Modified Fields",
+          "type": "array"
+        },
+        "review_duration_sec": {
+          "minimum": 0,
+          "title": "Review Duration Sec",
+          "type": "integer"
+        },
+        "timestamp": {
+          "format": "date-time",
+          "title": "Timestamp",
+          "type": "string"
+        }
+      },
+      "required": [
+        "reviewer_id",
+        "role",
+        "decision",
+        "modified_fields",
+        "review_duration_sec",
+        "timestamp"
+      ],
+      "title": "ReviewSignature",
+      "type": "object"
+    },
+    "SourceAnchor": {
+      "additionalProperties": false,
+      "properties": {
+        "doc_file": {
+          "minLength": 1,
+          "title": "Doc File",
+          "type": "string"
+        },
+        "section_path": {
+          "minLength": 1,
+          "title": "Section Path",
+          "type": "string"
+        },
+        "page": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Page"
+        },
+        "span_start": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Span Start"
+        },
+        "span_end": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Span End"
+        },
+        "verbatim_quote": {
+          "title": "Verbatim Quote",
+          "type": "string"
+        },
+        "quote_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Quote Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "doc_file",
+        "section_path",
+        "page",
+        "span_start",
+        "span_end",
+        "verbatim_quote",
+        "quote_sha256"
+      ],
+      "title": "SourceAnchor",
+      "type": "object"
+    },
+    "SourceMetadata": {
+      "additionalProperties": false,
+      "properties": {
+        "source_id": {
+          "minLength": 1,
+          "title": "Source Id",
+          "type": "string"
+        },
+        "title": {
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "organization": {
+          "minLength": 1,
+          "title": "Organization",
+          "type": "string"
+        },
+        "authority_tier": {
+          "$ref": "#/$defs/AuthorityTier"
+        },
+        "priority_rank": {
+          "maximum": 99,
+          "minimum": 1,
+          "title": "Priority Rank",
+          "type": "integer"
+        },
+        "evidence_grade": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Evidence Grade"
+        },
+        "recommendation_strength": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Recommendation Strength"
+        },
+        "publish_date": {
+          "format": "date",
+          "title": "Publish Date",
+          "type": "string"
+        },
+        "effective_date": {
+          "format": "date",
+          "title": "Effective Date",
+          "type": "string"
+        },
+        "review_due_date": {
+          "format": "date",
+          "title": "Review Due Date",
+          "type": "string"
+        },
+        "anchor": {
+          "$ref": "#/$defs/SourceAnchor"
+        }
+      },
+      "required": [
+        "source_id",
+        "title",
+        "organization",
+        "authority_tier",
+        "priority_rank",
+        "evidence_grade",
+        "recommendation_strength",
+        "publish_date",
+        "effective_date",
+        "review_due_date",
+        "anchor"
+      ],
+      "title": "SourceMetadata",
+      "type": "object"
+    },
+    "StructuredClinicalLogic": {
+      "additionalProperties": false,
+      "properties": {
+        "conditions": {
+          "items": {
+            "$ref": "#/$defs/ConditionClause"
+          },
+          "title": "Conditions",
+          "type": "array"
+        },
+        "condition_combinator": {
+          "enum": [
+            "AND",
+            "OR",
+            "CUSTOM_JSON_LOGIC"
+          ],
+          "title": "Condition Combinator",
+          "type": "string"
+        },
+        "recommended_actions": {
+          "items": {
+            "$ref": "#/$defs/CodedAction"
+          },
+          "title": "Recommended Actions",
+          "type": "array"
+        },
+        "contraindications": {
+          "items": {
+            "$ref": "#/$defs/ContraindicationItem"
+          },
+          "title": "Contraindications",
+          "type": "array"
+        },
+        "is_red_flag": {
+          "title": "Is Red Flag",
+          "type": "boolean"
+        },
+        "deterministic_rule_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Deterministic Rule Id"
+        }
+      },
+      "required": [
+        "conditions",
+        "condition_combinator",
+        "recommended_actions",
+        "contraindications",
+        "is_red_flag",
+        "deterministic_rule_id"
+      ],
+      "title": "StructuredClinicalLogic",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "entry_id": {
+      "pattern": "^CKP-[A-Z0-9]+-[A-Z0-9]+-[0-9]{4}$",
+      "title": "Entry Id",
+      "type": "string"
+    },
+    "pack_id": {
+      "minLength": 1,
+      "title": "Pack Id",
+      "type": "string"
+    },
+    "version": {
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-[0-9A-Za-z-]+(\\.[0-9A-Za-z-]+)*)?(\\+[0-9A-Za-z-]+(\\.[0-9A-Za-z-]+)*)?$",
+      "title": "Version",
+      "type": "string"
+    },
+    "clinical_topic": {
+      "minLength": 1,
+      "title": "Clinical Topic",
+      "type": "string"
+    },
+    "knowledge_level": {
+      "$ref": "#/$defs/KnowledgeLevel"
+    },
+    "knowledge_type": {
+      "$ref": "#/$defs/KnowledgeType"
+    },
+    "status": {
+      "$ref": "#/$defs/EntryStatus"
+    },
+    "source": {
+      "$ref": "#/$defs/SourceMetadata"
+    },
+    "applicability": {
+      "$ref": "#/$defs/ApplicabilityScope"
+    },
+    "structured_logic": {
+      "$ref": "#/$defs/StructuredClinicalLogic"
+    },
+    "dual_expression": {
+      "$ref": "#/$defs/DualLayerExpression"
+    },
+    "graph_relations": {
+      "items": {
+        "$ref": "#/$defs/GraphTriple"
+      },
+      "title": "Graph Relations",
+      "type": "array"
+    },
+    "conflict_group_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Conflict Group Id"
+    },
+    "governance": {
+      "$ref": "#/$defs/GovernanceRecord"
+    }
+  },
+  "required": [
+    "entry_id",
+    "pack_id",
+    "version",
+    "clinical_topic",
+    "knowledge_level",
+    "knowledge_type",
+    "status",
+    "source",
+    "applicability",
+    "structured_logic",
+    "dual_expression",
+    "graph_relations",
+    "conflict_group_id",
+    "governance"
+  ],
+  "title": "KnowledgeEntry",
+  "type": "object"
+}

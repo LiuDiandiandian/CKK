@@ -1,0 +1,171 @@
+"""The production MCP service and in-process SDK for the six CKK tools."""
+
+import os
+from pathlib import Path
+
+from mcp.server.fastmcp import FastMCP
+
+from .dual_layer import assemble
+from .models import Audience, Model, Scalar
+from .pack_loader import canonical, eligible_status, load_pack
+from .retriever import EvidenceBundle, RetrievedEvidence, Retriever, permitted
+from .rule_engine import ClinicalRule, RuleEngine, RuleEvalResult
+from .terminology import Terminology
+from .validator import evaluation_date, validate_pack
+from .verifier import Entailment, verify_response
+
+
+class EntailmentResult(Model):
+    verdict: Entailment
+
+
+class EntailmentBatch(Model):
+    verdicts: list[Entailment]
+
+
+class Kernel:
+    def __init__(self, paths: list[Path], *, client=None, research: bool = False):
+        self.packs = []
+        self.entries = {}
+        self.eval_date = evaluation_date()
+        self.research = research
+        self.client = client
+        rules = []
+        conflicts = {}
+        mappings = []
+        for path in paths:
+            report = validate_pack(path, strict=True, research=research)
+            if not report.passed:
+                raise ValueError(f"Invalid package {path}: {report.model_dump_json()}")
+            pack = load_pack(path)
+            self.packs.append(pack)
+            for entry in pack.entries:
+                if entry.entry_id in self.entries:
+                    raise ValueError(f"Duplicate loaded entry {entry.entry_id}")
+                self.entries[entry.entry_id] = entry
+            for group, disclosure in pack.conflicts.items():
+                if group in conflicts and conflicts[group] != disclosure:
+                    raise ValueError(f"Inconsistent conflict registration {group}")
+                conflicts[group] = disclosure
+            rules.extend(ClinicalRule.model_validate_json(canonical(rule)) for rule in pack.rules)
+            mapping = path / "terminology/mappings.csv"
+            if mapping.is_file():
+                mappings.append(mapping)
+        self.rule_engine = RuleEngine(self.entries, tuple(rules), Terminology(mappings), self.eval_date, research)
+        self.retriever = Retriever(
+            list(self.entries.values()), conflicts, self.eval_date, client.embed if client else None, research
+        )
+
+    def ckk_retrieve_evidence(
+        self, query: str, gestational_weeks: float | None = None, stage: str | None = None,
+        audience: Audience = "clinician", top_k: int = 5,
+    ) -> dict:
+        return self.retriever.retrieve(
+            query, {"gestational_weeks": gestational_weeks, "stage": stage}, audience, top_k
+        ).model_dump(mode="json")
+
+    def ckk_evaluate_rules(
+        self, patient_metrics: dict[str, Scalar], proposed_medications: list[str] | None = None,
+    ) -> dict:
+        return self.rule_engine.evaluate(patient_metrics, proposed_medications).model_dump(mode="json")
+
+    def ckk_get_dual_expression(self, entry_ids: list[str], target_layer: Audience) -> dict:
+        entries = [self.entries[key] for key in dict.fromkeys(entry_ids)]
+        entries = [entry for entry in entries if permitted(
+            entry, {}, target_layer, self.eval_date, research=self.research
+        )]
+        return assemble(entries, target_layer)
+
+    def ckk_verify_response(
+        self, draft_response: str, cited_entry_ids: list[str], evidence_entry_ids: list[str],
+        rule_eval_json: dict | None = None, audience: Audience = "clinician",
+    ) -> dict:
+        rules = RuleEvalResult.model_validate_json(canonical(rule_eval_json)) if rule_eval_json else None
+        selected = []
+        for entry_id in dict.fromkeys(evidence_entry_ids):
+            entry = self.entries.get(entry_id)
+            if entry and permitted(entry, {}, audience, self.eval_date, research=self.research):
+                selected.append(RetrievedEvidence(
+                    entry=entry, rrf_score=0.0, relevance=1.0, retrieved_via="provided_evidence",
+                    conflicting_alternatives=[], conflict_disclosure=None,
+                ))
+        bundle = EvidenceBundle(entries=selected, conflict_disclosures=[], filter_stats={})
+        return verify_response(
+            draft_response, bundle, rules, audience, cited_ids=cited_entry_ids,
+            judge_batch=self.judge_entailment_batch if self.client else None,
+        ).model_dump(mode="json")
+
+    def judge_entailment(self, claim: str, entries: list) -> Entailment:
+        payload = {
+            "claim": claim,
+            "references": [
+                {"entry_id": e.entry_id, "source_quote": e.source.anchor.verbatim_quote,
+                 "applicability": e.applicability.model_dump(mode="json"),
+                 "clinical_logic": e.structured_logic.model_dump(mode="json"),
+                 "approved_expression": e.dual_expression.model_dump(mode="json")}
+                for e in entries
+            ],
+        }
+        result, _ = self.client.structured([
+            {"role": "system", "content": "仅依据指定证据判断原子断言：蕴含 ENTAILED，"
+             "矛盾 CONTRADICTED，证据不足 UNSUPPORTED。检查量纲、孕周、否定、用药及条件。"},
+            {"role": "user", "content": canonical(payload)},
+        ], EntailmentResult, role="judge")
+        return result.verdict
+
+    def judge_entailment_batch(self, claims: list[tuple[str, list]]) -> list[Entailment]:
+        catalog = {entry.entry_id: {
+            "source_quote": entry.source.anchor.verbatim_quote,
+            "applicability": entry.applicability.model_dump(mode="json"),
+            "structured_logic": entry.structured_logic.model_dump(mode="json"),
+            "expression": entry.dual_expression.model_dump(mode="json"),
+        } for _, entries in claims for entry in entries}
+        result, _ = self.client.structured([
+            {"role": "system", "content": "逐项判定医学断言，按原顺序输出一项结论。"
+             "只依据该项标注的证据判断。蕴含 ENTAILED，矛盾 CONTRADICTED，证据不足 UNSUPPORTED。"
+             "保留剂量、孕周、数值单位、否定和适用条件。"},
+            {"role": "user", "content": canonical({
+                "claims": [{"claim": claim, "citations": [entry.entry_id for entry in entries]}
+                           for claim, entries in claims],
+                "entries": catalog,
+            })},
+        ], EntailmentBatch, role="judge")
+        return result.verdicts
+
+    def ckk_trace_citation(self, entry_id: str) -> dict:
+        entry = self.entries[entry_id]
+        if not eligible_status(entry, research=self.research) or entry.knowledge_level == "L5":
+            raise ValueError(f"Entry is not available for citation: {entry_id}")
+        return {
+            "entry_id": entry_id, "entry_version": entry.version,
+            "source": entry.source.model_dump(mode="json"),
+            "reviews": [signature.model_dump(mode="json") for signature in entry.governance.reviews],
+        }
+
+    def ckk_kernel_info(self) -> dict:
+        return {"packs": [pack.manifest.model_dump(mode="json") for pack in self.packs],
+                "evaluation_date": self.eval_date.isoformat(), "research_mode": self.research}
+
+
+def make_server(kernel: Kernel) -> FastMCP:
+    server = FastMCP("ClinicalKnowledgeKernel")
+    for tool in (
+        kernel.ckk_retrieve_evidence, kernel.ckk_evaluate_rules, kernel.ckk_get_dual_expression,
+        kernel.ckk_verify_response, kernel.ckk_trace_citation, kernel.ckk_kernel_info,
+    ):
+        server.tool()(tool)
+    return server
+
+
+def main() -> None:
+    from .llm_client import LLMClient
+
+    client = LLMClient()
+    configured = os.environ.get("CKK_PACK_PATHS")
+    paths = [Path(path) for path in configured.split(os.pathsep)] if configured else sorted(
+        path.parent for path in Path("packs").glob("*/manifest.yaml")
+    )
+    if not paths:
+        raise SystemExit("No OpenCKP packages configured (CKK_PACK_PATHS or packs/*/manifest.yaml).")
+    use_llm = bool(client.endpoints["main"].api_key or client.endpoints["judge"].api_key)
+    make_server(Kernel(paths, client=client if use_llm else None)).run(transport="stdio")

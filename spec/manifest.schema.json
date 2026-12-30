@@ -1,0 +1,89 @@
+{
+  "$defs": {
+    "KnowledgeLevel": {
+      "enum": [
+        "L1",
+        "L2",
+        "L3",
+        "L4",
+        "L5"
+      ],
+      "title": "KnowledgeLevel",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "pack_id": {
+      "minLength": 1,
+      "title": "Pack Id",
+      "type": "string"
+    },
+    "name": {
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+    },
+    "version": {
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-[0-9A-Za-z-]+(\\.[0-9A-Za-z-]+)*)?(\\+[0-9A-Za-z-]+(\\.[0-9A-Za-z-]+)*)?$",
+      "title": "Version",
+      "type": "string"
+    },
+    "specialty": {
+      "minLength": 1,
+      "title": "Specialty",
+      "type": "string"
+    },
+    "description": {
+      "title": "Description",
+      "type": "string"
+    },
+    "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+    },
+    "knowledge_cutoff_date": {
+      "format": "date",
+      "title": "Knowledge Cutoff Date",
+      "type": "string"
+    },
+    "entry_counts_by_level": {
+      "additionalProperties": {
+        "minimum": 0,
+        "type": "integer"
+      },
+      "propertyNames": {
+        "$ref": "#/$defs/KnowledgeLevel"
+      },
+      "title": "Entry Counts By Level",
+      "type": "object"
+    },
+    "terminology_versions": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "title": "Terminology Versions",
+      "type": "object"
+    },
+    "content_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Content Sha256",
+      "type": "string"
+    }
+  },
+  "required": [
+    "pack_id",
+    "name",
+    "version",
+    "specialty",
+    "description",
+    "created_at",
+    "knowledge_cutoff_date",
+    "entry_counts_by_level",
+    "terminology_versions",
+    "content_sha256"
+  ],
+  "title": "PackManifest",
+  "type": "object"
+}

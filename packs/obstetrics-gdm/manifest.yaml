@@ -1,0 +1,15 @@
+pack_id: obstetrics-gdm
+name: 妊娠期高血糖
+version: 0.1.0
+specialty: obstetrics
+description: 研究候选包。指南对照机器初审，待产科专家签审。
+created_at: '2026-12-30T00:00:00Z'
+knowledge_cutoff_date: '2026-12-30'
+entry_counts_by_level:
+  L1: 9
+  L2: 1
+terminology_versions:
+  ICD-10: WHO ICD-10
+  ATC: WHO ATC/DDD
+  LOINC: LOINC identifiers from OpenCKP engineering contract
+content_sha256: c64beca4fd6359348a6b7a88974bc691f8186f603cfc3bc5dc855bb92fd57624

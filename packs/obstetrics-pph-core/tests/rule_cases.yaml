@@ -1,0 +1,67 @@
+- case_id: PPH-RULE-01
+  patient_metrics:
+    stage: postpartum
+    postpartum_hours: 1
+    postpartum_blood_loss: 500
+    delivery_mode: vaginal
+  proposed_medications: []
+  expected:
+    triggered_entry_ids:
+    - CKP-OBS-PPH-0001
+- case_id: PPH-RULE-02
+  patient_metrics:
+    stage: postpartum
+    postpartum_hours: 1
+    postpartum_blood_loss: 500
+    delivery_mode: cesarean
+  proposed_medications: []
+  expected:
+    triggered_entry_ids: []
+- case_id: PPH-RULE-03
+  patient_metrics:
+    stage: postpartum
+    postpartum_hours: 1
+    postpartum_blood_loss: 1000
+    delivery_mode: cesarean
+  proposed_medications: []
+  expected:
+    triggered_entry_ids:
+    - CKP-OBS-PPH-0001
+- case_id: PPH-RULE-04
+  patient_metrics:
+    stage: postpartum
+    postpartum_hours: 1
+    postpartum_blood_loss: 240
+    hypovolemia_signs: true
+    shock_index: 1.1
+  proposed_medications: []
+  expected:
+    triggered_entry_ids:
+    - CKP-OBS-PPH-0001
+    - CKP-OBS-PPH-0004
+- case_id: PPH-RULE-05
+  patient_metrics:
+    stage: postpartum
+    asthma: true
+  proposed_medications:
+  - 欣母沛
+  expected:
+    triggered_entry_ids:
+    - CKP-OBS-PPH-0007
+- case_id: PPH-RULE-06
+  patient_metrics:
+    stage: postpartum
+    preeclampsia: true
+  proposed_medications:
+  - 麦角新碱
+  expected:
+    triggered_entry_ids:
+    - CKP-OBS-PPH-0008
+- case_id: PPH-RULE-07
+  patient_metrics:
+    stage: postpartum
+    asthma: false
+  proposed_medications:
+  - 欣母沛
+  expected:
+    triggered_entry_ids: []

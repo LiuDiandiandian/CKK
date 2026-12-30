@@ -1,0 +1,153 @@
+conflicts:
+  CG-PPH-DEFINITION-THRESHOLD: 国内定义以产后24小时内阴道分娩500 mL、剖宫产1000 mL或低血容量体征为准。ACOG 以1000 mL或低血容量为定义入口而不分分娩方式。WHO 首轮处置入口还包括300 mL伴循环异常。
+entries:
+- id: 1
+  source: CMA-PPH-2023
+  section: 产后出血的定义与诊断
+  quote: 阴道分娩产妇出血量≥500ml
+  topic: pph_definition
+  group: CG-PPH-DEFINITION-THRESHOLD
+  type: criteria
+  stage: postpartum
+  population: 胎儿娩出后24小时内评估出血的产妇
+  conditions: [[postpartum_blood_loss, ">=", 500, mL], [postpartum_hours, "<=", 24, h]]
+  combinator: CUSTOM_JSON_LOGIC
+  actions: [[refer_admit, 诊断或疑似急性产后出血时立即启动评估流程, ICD-10:O72, null]]
+  clinical: 娩出后24小时内阴道分娩失血≥500 mL或剖宫产失血≥1000 mL符合国内产后出血定义。失血伴低血容量症状或体征时也应识别及紧急处理。
+  patient: [刚生完孩子后出血过多或伴虚弱头晕需要马上处理。, 请立即呼叫医护或急救。]
+  red_flags: [出血多且持续, 头晕快晕倒]
+  prohibited: [不要在家等待出血自行停止]
+  rule: {and: [{"==": [{var: stage}, postpartum]}, {">=": [{var: postpartum_hours}, 0]}, {"<=": [{var: postpartum_hours}, 24]}, {or: [{and: [{"==": [{var: delivery_mode}, vaginal]}, {">=": [{var: postpartum_blood_loss}, 500]}]}, {and: [{"==": [{var: delivery_mode}, cesarean]}, {">=": [{var: postpartum_blood_loss}, 1000]}]}, {"==": [{var: hypovolemia_signs}, true]}]}]}
+  escalation: 立即启动产后出血评估与抢救。
+  relations: [[ICD-10:O72, 产后出血, ESCALATES_TO, CKK:PPHEmergency, 产后出血急救]]
+- id: 2
+  source: FIGO-PPH-2022
+  section: Definition of postpartum hemorrhage, discussion of ACOG 2017
+  quote: regardless of the mode of delivery
+  topic: pph_definition
+  group: CG-PPH-DEFINITION-THRESHOLD
+  type: criteria
+  stage: postpartum
+  population: 按 ACOG 2017 定义评估的产妇
+  conditions: [[postpartum_blood_loss, ">=", 1000, mL], [postpartum_hours, "<=", 24, h]]
+  combinator: CUSTOM_JSON_LOGIC
+  actions: [[refer_admit, 发现大量失血或低血容量表现需紧急评估, ICD-10:O72, null]]
+  clinical: FIGO 转述的 ACOG 定义为产后24小时内累计出血≥1000 mL或伴低血容量表现，不区分分娩方式。低于定量界值但持续失血时仍须评估。
+  patient: [出血多、头晕或快晕倒都需要马上处理。, 请立即呼叫医护或急救。]
+  red_flags: [持续大量出血, 快晕倒]
+- id: 3
+  source: WHO-PPH-2025
+  section: Recommendation 22, Diagnosing postpartum haemorrhage
+  quote: whichever occurs first within 24 hours after birth
+  topic: pph_definition
+  group: CG-PPH-DEFINITION-THRESHOLD
+  type: criteria
+  stage: postpartum
+  population: 胎儿娩出后24小时内客观测量失血量的产妇
+  conditions: [[postpartum_blood_loss, ">=", 300, mL], [shock_index, ">", 1.0, null]]
+  combinator: CUSTOM_JSON_LOGIC
+  actions: [[refer_admit, 客观失血500 mL及以上或300 mL伴循环异常即启动首轮处置, null, null]]
+  clinical: WHO 建议失血≥500 mL，或≥300 mL且有异常循环指标时启动首轮处置。异常包括心率>100次/分、休克指数>1、收缩压<100或舒张压<60 mmHg。
+  patient: [即使暂时测得出血量不大，伴头晕、心慌也可能很危险。, 立即联系医护或急救。]
+  red_flags: [头晕, 心慌伴持续出血]
+- id: 4
+  source: CMA-PPH-2023
+  section: 产后出血的定义与诊断／休克指数法
+  quote: SI>0.9时输血率及死亡率将增加
+  topic: postpartum_shock_index
+  stage: postpartum
+  population: 产后出血或疑有低血容量者
+  conditions: [[shock_index, ">", 0.9, null]]
+  actions: [[refer_admit, 动态监测循环，休克指数升高时紧急评估, null, null]]
+  clinical: 休克指数是心率除以收缩压。产妇休克指数超过0.9提示输血及死亡风险上升，需结合失血及生命体征升级评估。
+  patient: [出血同时心跳很快、头晕或血压偏低时需要紧急评估。, 请立即呼叫医护。]
+  red_flags: [出血伴冷汗或头晕]
+  rule: {and: [{"==": [{var: stage}, postpartum]}, {">": [{var: postpartum_blood_loss}, 0]}, {">": [{var: shock_index}, 0.9]}]}
+  escalation: 立即评估产后出血与循环不稳定。
+  relations: [[ICD-10:O72, 产后出血, REQUIRES_MONITORING, CKK:ShockIndex, 休克指数]]
+- id: 5
+  source: CMA-PPH-2023
+  section: 产后出血的病因
+  quote: 产后出血的四大原因
+  topic: pph_etiology_4t
+  stage: postpartum
+  population: 产后活动性出血，需要查明病因者
+  actions: [[monitor, 同步检查宫缩、胎盘、产道和凝血, null, null]]
+  clinical: 从宫缩乏力、产道损伤、胎盘因素和凝血障碍四方面系统查找病因，多个病因可同时存在。
+  patient: [医生会同时排查子宫收缩、伤口、胎盘和凝血问题。, 持续多量出血请立即呼叫医护。]
+  relations:
+  - [ICD-10:O72, 产后出血, DIAGNOSED_BY, CKK:FourT, 四大病因]
+- id: 6
+  source: WHO-PPH-2025
+  section: Recommendation 24, uterotonics for treatment
+  quote: intravenous oxytocin as the first-line uterotonic drug
+  topic: pph_first_line_oxytocin
+  stage: postpartum
+  population: 已识别产后出血需要第一轮抢救者
+  actions: [[medicate, 静脉缩宫素可作治疗性一线宫缩剂, ATC:H01BB02, null]]
+  clinical: 治疗产后出血的一线宫缩剂为静脉缩宫素。并行评估病因及循环状态，快速开展其他符合指征的首轮处理。
+  patient: [缩宫素可由医护用于帮助子宫收缩止血。, 请立即呼叫医护并告知有无哮喘或高血压。]
+  red_flags: [持续大量出血]
+  prohibited: [不要自行购买或使用宫缩药]
+  relations: [[ICD-10:O72, 产后出血, TREATED_BY, ATC:H01BB02, 缩宫素]]
+- id: 7
+  source: FIGO-PPH-2022
+  section: Table 6, ACOG 2017 carboprost
+  quote: Contraindicated in asthma
+  topic: carboprost_asthma
+  type: medication_rule
+  stage: postpartum
+  population: 产后出血且伴哮喘、拟用卡前列素氨丁三醇的产妇
+  conditions: [[asthma, "==", true, null]]
+  actions: [[refer_admit, 排除卡前列素后按出血病因和病史调整抢救, null, null]]
+  contraindications: [[卡前列素氨丁三醇, ATC:G02AD04, absolute, 哮喘患者用药可诱发支气管痉挛]]
+  clinical: 产后出血合并哮喘者禁用卡前列素氨丁三醇。继续按急救流程处理，可评估缩宫素及其他适用治疗。
+  patient: [有哮喘时不能用卡前列素氨丁三醇。, 出血较多请立即呼叫医护，并主动告知哮喘病史。]
+  prohibited: [不要自行使用卡前列素氨丁三醇]
+  rule: {and: [{"==": [{var: stage}, postpartum]}, {"==": [{var: asthma}, true]}, {atc_match: [{var: proposed_medications}, "ATC:G02AD04"]}]}
+  relations:
+  - [ICD-10:O72, 产后出血, REQUIRES_MONITORING, ICD-10:J45, 哮喘]
+  - [ICD-10:J45, 哮喘, CONTRAINDICATES, ATC:G02AD04, 卡前列素氨丁三醇]
+- id: 8
+  source: CMA-PPH-2023
+  section: 产后出血预防／预防性应用宫缩剂；治疗／宫缩剂
+  quote: 高血压者禁用
+  topic: uterotonic_ergot_hypertension
+  type: medication_rule
+  stage: postpartum
+  population: 产后出血合并高血压或子痫前期者
+  conditions: [[hypertension, "==", true, null], [preeclampsia, "==", true, null]]
+  combinator: OR
+  actions: [[refer_admit, 避免麦角类宫缩剂并继续适用的抢救, null, null]]
+  contraindications:
+  - [麦角新碱, ATC:G02AB03, absolute, 可使血压进一步升高]
+  - [甲基麦角新碱, ATC:G02AB01, absolute, 高血压或子痫前期禁用]
+  clinical: 产后出血且有高血压或子痫前期时禁用麦角新碱或甲基麦角新碱。继续复苏并按病因选用适宜的一线治疗。
+  patient: [有高血压或子痫前期时，不能使用麦角新碱这类药。, 出血多请立即呼叫医护，并告知高血压病史。]
+  prohibited: [不要自行使用麦角类宫缩药]
+  rule: {and: [{"==": [{var: stage}, postpartum]}, {or: [{"==": [{var: hypertension}, true]}, {"==": [{var: preeclampsia}, true]}]}, {or: [{atc_match: [{var: proposed_medications}, "ATC:G02AB03"]}, {atc_match: [{var: proposed_medications}, "ATC:G02AB01"]}]}]}
+  relations:
+  - [ICD-10:O72, 产后出血, REQUIRES_MONITORING, ICD-10:O14, 子痫前期]
+  - [ICD-10:O14, 子痫前期, CONTRAINDICATES, ATC:G02AB03, 麦角新碱]
+- id: 9
+  source: CMA-PPH-2023
+  section: 病因治疗／氨甲环酸
+  quote: 强调在产后3h内使用
+  topic: pph_tranexamic_acid
+  stage: postpartum
+  population: 已确诊产后出血、处于产后早期的产妇
+  conditions: [[postpartum_hours, "<=", 3, h]]
+  actions: [[medicate, 由医护尽早在分娩后三小时窗口使用氨甲环酸, ATC:B02AA02, null]]
+  clinical: 产后出血一经诊断，按标准处置同时及早评估氨甲环酸。用药窗口自分娩起算，应在产后3小时内。
+  patient: [医院有适合出血早期用的药，处理时间很重要。, 如果出血明显增多，请马上呼叫医护。]
+  red_flags: [持续大量出血]
+  prohibited: [不要在家等待或自行使用止血药]
+  relations: [[CKK:PPHEmergency, 产后出血急救, TREATED_BY, ATC:B02AA02, 氨甲环酸]]
+tests:
+- {metrics: {stage: postpartum, postpartum_hours: 1, postpartum_blood_loss: 500, delivery_mode: vaginal}, entries: [1]}
+- {metrics: {stage: postpartum, postpartum_hours: 1, postpartum_blood_loss: 500, delivery_mode: cesarean}, entries: []}
+- {metrics: {stage: postpartum, postpartum_hours: 1, postpartum_blood_loss: 1000, delivery_mode: cesarean}, entries: [1]}
+- {metrics: {stage: postpartum, postpartum_hours: 1, postpartum_blood_loss: 240, hypovolemia_signs: true, shock_index: 1.1}, entries: [1, 4]}
+- {metrics: {stage: postpartum, asthma: true}, drugs: [欣母沛], entries: [7]}
+- {metrics: {stage: postpartum, preeclampsia: true}, drugs: [麦角新碱], entries: [8]}
+- {metrics: {stage: postpartum, asthma: false}, drugs: [欣母沛], entries: []}

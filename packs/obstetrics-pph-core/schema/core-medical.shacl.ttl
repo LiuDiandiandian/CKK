@@ -1,0 +1,71 @@
+@prefix ckk: <http://openckp.org/ontology#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+ckk:ActionContraindicationShape a sh:NodeShape ;
+    sh:targetClass ckk:KnowledgeEntry ;
+    sh:sparql [
+        sh:message "A recommended action matches a contraindication in the same applicable scope." ;
+        sh:select """
+            PREFIX ckk: <http://openckp.org/ontology#>
+            SELECT DISTINCT $this WHERE {
+                $this ckk:recommendedAction ?action .
+                {
+                    $this ckk:contraindicatedAction ?blocked .
+                } UNION {
+                    $this ckk:status "published" ; ckk:sourceId ?source ; ckk:scopeKey ?scope .
+                    ?other ckk:status "published" ; ckk:sourceId ?source ;
+                           ckk:scopeKey ?scope ; ckk:contraindicatedAction ?blocked .
+                    FILTER(?other != $this)
+                }
+                FILTER(?action = ?blocked ||
+                    (STRSTARTS(STR(?blocked), "ATC:") && STRSTARTS(STR(?action), STR(?blocked))))
+            }
+        """ ;
+    ] .
+
+ckk:AuthorityGroundingShape a sh:NodeShape ;
+    sh:targetClass ckk:KnowledgeEntry ;
+    sh:sparql [
+        sh:message "L3, L4 and L5 entries cannot ground clinical recommendations or bind rules." ;
+        sh:select """
+            PREFIX ckk: <http://openckp.org/ontology#>
+            SELECT DISTINCT $this WHERE {
+                $this ckk:knowledgeLevel ?level .
+                FILTER(?level IN ("L3", "L4", "L5"))
+                { $this ckk:supportsClinicalRecommendation ?value }
+                UNION { $this ckk:deterministicRuleId ?value }
+            }
+        """ ;
+    ] .
+
+ckk:ClinicalEntityShape a sh:NodeShape ;
+    sh:targetClass ckk:ClinicalEntity ;
+    sh:targetObjectsOf ckk:HAS_SYMPTOM, ckk:DIAGNOSED_BY, ckk:TREATED_BY,
+        ckk:CONTRAINDICATES, ckk:REQUIRES_MONITORING, ckk:ESCALATES_TO ;
+    sh:targetSubjectsOf ckk:HAS_SYMPTOM, ckk:DIAGNOSED_BY, ckk:TREATED_BY,
+        ckk:CONTRAINDICATES, ckk:REQUIRES_MONITORING, ckk:ESCALATES_TO ;
+    sh:class ckk:ClinicalEntity ;
+    sh:property [ sh:path rdfs:label ; sh:minCount 1 ; sh:pattern "\\S" ] ;
+    sh:property [ sh:path ckk:standardCode ; sh:minCount 1 ; sh:pattern "^[A-Za-z0-9][A-Za-z0-9_-]*:[A-Za-z0-9][A-Za-z0-9._-]*$" ] .
+
+ckk:PregnancyStageShape a sh:NodeShape ;
+    sh:targetClass ckk:KnowledgeEntry ;
+    sh:sparql [
+        sh:message "The specified gestational range does not overlap the stated trimester." ;
+        sh:select """
+            PREFIX ckk: <http://openckp.org/ontology#>
+            SELECT DISTINCT $this WHERE {
+                $this ckk:stage ?stage .
+                FILTER NOT EXISTS { $this ckk:stage ?other . FILTER(?stage != ?other) }
+                OPTIONAL { $this ckk:minWeek ?min }
+                OPTIONAL { $this ckk:maxWeek ?max }
+                FILTER(
+                    (?stage = "trimester_1" && BOUND(?min) && ?min >= 14) ||
+                    (?stage = "trimester_2" && ((BOUND(?min) && ?min >= 28) || (BOUND(?max) && ?max < 14))) ||
+                    (?stage = "trimester_3" && BOUND(?max) && ?max < 28)
+                )
+            }
+        """ ;
+    ] .

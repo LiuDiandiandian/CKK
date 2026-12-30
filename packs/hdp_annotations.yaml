@@ -1,0 +1,239 @@
+conflicts:
+  CG-HDP-ASPIRIN-DOSE-TIMING: CMA 建议按个体风险决定疗程，可用至 26–28 周。ACOG/SMFM 采用 81 mg/d，NICE 采用 75–150 mg/d，两者通常持续至分娩。
+  CG-HDP-MILD-BP-TARGET: 国内指南对未并发器官损伤采用目标范围，NICE 对用药孕妇目标为不超过 135/85 mmHg。启动用药与治疗目标分别判断。
+  CG-HDP-SEVERE-CONFIRM-TIME: CMA 指南允许数分钟复测，急性重度持续超过 15 分钟为高血压急症。CMQCC 工具包将重度短时确认操作化为 15 分钟。确认为急性重度后应快速治疗。
+entries:
+- id: 1
+  source: CMA-HDP-2020
+  section: 四、诊断／（二）血压
+  quote: 首次发现血压升高者，应间隔4 h或以上复测血压
+  topic: gestational_hypertension_diagnosis
+  type: criteria
+  population: 妊娠20周后新发非重度高血压、既往血压正常者
+  weeks: [20, null]
+  conditions: [[SBP, ">=", 140, mmHg], [DBP, ">=", 90, mmHg]]
+  combinator: OR
+  actions: [[diagnose, 同侧手臂复测并评估妊娠期高血压, ICD-10:O13, null]]
+  clinical: 20周后首次发现非重度血压升高，间隔至少4小时同臂复测，收缩压≥140或舒张压≥90 mmHg需评估妊娠期高血压，并排查子痫前期。
+  patient: [孕中后期出现升压，需要复测和产科评估。, 请记录两次测量结果并联系产科。]
+  relations: [[ICD-10:O13, 妊娠期高血压, DIAGNOSED_BY, LOINC:8480-6, 收缩压]]
+- id: 2
+  source: CMA-HDP-2020
+  section: 四、诊断／（三）蛋白尿
+  quote: 尿蛋白≥0.3 g/24 h
+  topic: preeclampsia_proteinuria
+  type: criteria
+  population: 可疑子痫前期者
+  weeks: [20, null]
+  conditions: [[proteinuria_24h, ">=", 0.3, g/24h], [protein_creatinine_ratio, ">=", 0.3, null]]
+  combinator: OR
+  actions: [[diagnose, 结合血压和器官受累检查评估子痫前期, ICD-10:O14, null]]
+  clinical: 24小时尿蛋白≥0.3 g或尿蛋白肌酐比≥0.3支持蛋白尿。无蛋白尿时仍需根据器官受累评估子痫前期。
+  patient: [尿蛋白升高可以提示需要进一步检查。, 带上血压和尿检结果请产科评估。]
+  relations: [[ICD-10:O14, 子痫前期, DIAGNOSED_BY, LOINC:2889-4, 二十四小时尿蛋白]]
+- id: 3
+  source: CMA-HDP-2020
+  section: 四、诊断／（二）血压；五、治疗／（三）降压
+  quote: 持续>15 min为持续性重度高血压
+  topic: acute_severe_bp_confirmation
+  group: CG-HDP-SEVERE-CONFIRM-TIME
+  stage: through_birth
+  population: 妊娠期或围产期出现急性重度血压者
+  conditions: [[SBP, ">=", 160, mmHg], [DBP, ">=", 110, mmHg]]
+  combinator: OR
+  actions: [[refer_admit, 立即按重度高血压急症组织产科评估和数分钟内复测, null, null]]
+  clinical: 孕期收缩压≥160 mmHg或舒张压≥110 mmHg须立即急诊评估并在数分钟内复测。急性重度持续超过15分钟属于高血压急症。
+  patient: [高压达到160或低压达到110属于紧急情况。, 请立即前往产科急诊。]
+  red_flags: [剧烈持续头痛, 看东西模糊]
+  prohibited: [不要在家等待数小时后再处理]
+  rule: {and: [{in: [{var: stage}, [trimester_1, trimester_2, trimester_3, intrapartum, postpartum]]}, {or: [{">=": [{var: SBP}, 160]}, {">=": [{var: DBP}, 110]}]}]}
+  escalation: 立即产科急诊评估并快速复测。
+  relations: [[ICD-10:O14, 子痫前期, ESCALATES_TO, CKK:SevereBP, 重度血压急症]]
+- id: 4
+  source: CMQCC-HDP
+  section: Appendix, ACOG Diagnostic Criteria for Preeclampsia in Pregnancy/Postpartum
+  page: 27
+  quote: "Confirmed within a short interval [15 minutes]"
+  topic: acute_severe_bp_confirmation
+  group: CG-HDP-SEVERE-CONFIRM-TIME
+  stage: through_birth
+  population: 妊娠或产后疑有重度血压者
+  conditions: [[SBP, ">=", 160, mmHg], [DBP, ">=", 110, mmHg], [repeat_interval, "<=", 15, min]]
+  combinator: CUSTOM_JSON_LOGIC
+  actions: [[refer_admit, 迅速复测并按重度高血压流程处理, null, null]]
+  clinical: CMQCC 将紧急复测确认窗口操作化为15分钟，以便尽快开始重度高血压处理。
+  patient: [血压进入危险范围需要马上复测和治疗。, 请立即到产科急诊完成评估。]
+  red_flags: [高压达到160, 低压达到110]
+- id: 5
+  source: ACOG-CO767
+  section: Abstract, first-line treatment
+  quote: within 30-60 minutes of confirmed severe hypertension
+  topic: severe_bp_first_line
+  stage: through_birth
+  population: 妊娠期或产后已确认急性重度高血压者
+  conditions: [[severe_bp_confirmed, "==", true, null]]
+  actions:
+  - [medicate, 静脉拉贝洛尔可用于一线降压, ATC:C07AG01, null]
+  - [medicate, 静脉肼屈嗪可用于一线降压, ATC:C02DB02, null]
+  - [medicate, 无静脉通路时可考虑口服即释硝苯地平, ATC:C08CA05, null]
+  clinical: 确认急性重度高血压后尽快在30–60分钟内启动一线治疗。可选静脉拉贝洛尔或肼屈嗪，无静脉通路时可评估口服即释硝苯地平。
+  patient: [确认血压进入重度范围后需要尽快在院治疗。, 请立即到产科急诊并告知医生正在使用的药物。]
+  red_flags: [持续明显升压, 视物模糊]
+  prohibited: [不要自行加药或尝试降压偏方]
+  relations: [[CKK:SevereBP, 重度血压急症, TREATED_BY, ATC:C07AG01, 拉贝洛尔]]
+- id: 6
+  source: CMA-HDP-2020
+  section: 五、治疗／（三）降压治疗
+  quote: 妊娠期禁止使用血管紧张素转换酶抑制剂
+  topic: antihypertensive_pregnancy_contraindications
+  type: medication_rule
+  population: 妊娠期拟用普利、沙坦类药物者
+  actions: [[refer_admit, 由产科与内科及时复核并替换妊娠禁忌降压药, null, null]]
+  contraindications:
+  - [血管紧张素转换酶抑制剂, ATC:C09A, absolute, 妊娠期不应使用]
+  - [血管紧张素转换酶抑制剂复方, ATC:C09B, absolute, 妊娠期不应使用]
+  - [血管紧张素受体拮抗剂, ATC:C09C, absolute, 妊娠期不应使用]
+  - [血管紧张素受体拮抗剂复方, ATC:C09D, absolute, 妊娠期不应使用]
+  clinical: 妊娠期禁用血管紧张素转换酶抑制剂及血管紧张素受体拮抗剂。发现妊娠后及时与处方医师联系更换妊娠适用的治疗。
+  patient: [普利或沙坦类降压药在怀孕期间禁用。, 请今天联系开药医生或产科，携带药盒一起确定替换方案。]
+  prohibited: [不要自行减半后继续服用普利或沙坦类药物]
+  rule: {and: [{in: [{var: stage}, [trimester_1, trimester_2, trimester_3, all_pregnancy, intrapartum]]}, {or: [{atc_match: [{var: proposed_medications}, "ATC:C09A"]}, {atc_match: [{var: proposed_medications}, "ATC:C09B"]}, {atc_match: [{var: proposed_medications}, "ATC:C09C"]}, {atc_match: [{var: proposed_medications}, "ATC:C09D"]}]}]}
+  relations:
+  - [CKK:Pregnancy, 妊娠期, CONTRAINDICATES, ATC:C09A, 普利类]
+  - [CKK:Pregnancy, 妊娠期, CONTRAINDICATES, ATC:C09C, 沙坦类]
+- id: 7
+  source: CMA-HDP-2020
+  section: 五、治疗／（四）硫酸镁／注意事项
+  quote: 尿量≥25 ml/h
+  topic: magnesium_toxicity
+  stage: through_birth
+  population: 正在接受硫酸镁治疗的围产期患者
+  conditions: [[respiratory_rate, "<", 16, breaths/min], [urine_output, "<", 25, mL/h], [patellar_reflex_present, "==", false, null]]
+  combinator: OR
+  actions:
+  - [refer_admit, 提示潜在镁中毒，停用硫酸镁并启动紧急评估, null, null]
+  - [medicate, 有镁中毒时由医务人员缓慢静推葡萄糖酸钙, ATC:A12AA03, 10% 10 mL over 5–10 min]
+  clinical: 用硫酸镁时要求膝腱反射存在、呼吸≥16次/分及尿量≥25 mL/h。出现中毒征象应立即停用并处理，镁中毒时由医护缓慢静脉给予10%葡萄糖酸钙10 mL。
+  patient: [治疗时呼吸变慢或异常嗜睡可能很危险。, 请立即呼叫身边医护人员或急救。]
+  red_flags: [呼吸变慢, 异常嗜睡]
+  prohibited: [不要自己操作输液或追加药物]
+  rule: {and: [{"==": [{var: magnesium_active}, true]}, {or: [{"<": [{var: respiratory_rate}, 16]}, {"<": [{var: urine_output}, 25]}, {"==": [{var: patellar_reflex_present}, false]}]}]}
+  escalation: 立即呼救并由医护停用硫酸镁，评估呼吸和人工通气需要。
+  relations: [[ATC:B05XA05, 硫酸镁, REQUIRES_MONITORING, CKK:RespiratoryRate, 呼吸频率]]
+- id: 8
+  source: CMA-HDP-2020
+  section: 五、治疗／（四）硫酸镁／适应证和用法
+  quote: 预防子痫发作
+  topic: magnesium_eclampsia
+  stage: through_birth
+  population: 重度子痫前期或子痫患者
+  actions: [[medicate, 由医护静脉给予硫酸镁预防和控制子痫, ATC:B05XA05, 子痫静脉负荷4–6 g 后维持1–2 g/h]]
+  clinical: 硫酸镁可用于重度子痫前期防止抽搐，也用于控制子痫抽搐。CMA 子痫方案静脉负荷4–6 g 后维持1–2 g/h，需同步监护呼吸、尿量和反射。
+  patient: [硫酸镁是医生在有指征时用来防治抽搐的药。, 如有抽搐应立即呼叫急救。]
+  red_flags: [抽搐, 意识异常]
+  prohibited: [不要自行使用硫酸镁]
+  relations: [[ICD-10:O15, 子痫, TREATED_BY, ATC:B05XA05, 硫酸镁]]
+- id: 9
+  source: CMA-HDP-2020
+  section: 六、预防
+  quote: 预防性应用可维持到妊娠26~28周
+  topic: aspirin_prophylaxis
+  group: CG-HDP-ASPIRIN-DOSE-TIMING
+  weeks: [12, 28]
+  population: 子痫前期高危孕妇
+  conditions: [[gestational_weeks, ">=", 12, week], [gestational_weeks, "<=", 16, week]]
+  actions: [[medicate, 对高危孕妇评估低剂量阿司匹林, ATC:B01AC06, 50–150 mg/d]]
+  clinical: 国内2020指南对高危者可在妊娠12–16周开始阿司匹林50–150 mg/d，疗程按个体风险决定，可维持到26–28周。
+  patient: [有子痫前期高危因素时，医生可能建议小剂量阿司匹林。, 请与产科讨论何时开始及停药。]
+  prohibited: [不要仅凭网络建议自行用药]
+- id: 10
+  source: ACOG-CO743
+  section: Recommendations, aspirin prophylaxis
+  quote: optimally before 16 weeks
+  topic: aspirin_prophylaxis
+  group: CG-HDP-ASPIRIN-DOSE-TIMING
+  weeks: [12, 42]
+  population: 子痫前期高危者或多个中危因素者
+  conditions: [[gestational_weeks, ">=", 12, week], [gestational_weeks, "<=", 28, week]]
+  actions: [[medicate, 高危者可用阿司匹林预防子痫前期, ATC:B01AC06, 81 mg/d]]
+  clinical: ACOG/SMFM 建议高危者妊娠12–28周启动每日81 mg，宜在16周前开始，持续到分娩。
+  patient: [部分高危孕妇可从孕早中期按医嘱使用低剂量阿司匹林。, 请确认个人适用的开始时间和疗程。]
+- id: 11
+  source: NICE-NG133
+  section: 1.1.2 / 1.1.3
+  quote: from 12 weeks until birth
+  topic: aspirin_prophylaxis
+  group: CG-HDP-ASPIRIN-DOSE-TIMING
+  weeks: [12, 42]
+  population: 子痫前期高危者或多个中危因素者
+  conditions: [[gestational_weeks, ">=", 12, week]]
+  actions: [[medicate, 建议符合适用条件者低剂量阿司匹林, ATC:B01AC06, 75–150 mg/d]]
+  clinical: NICE 建议符合风险条件者每日75–150 mg，自孕12周持续至分娩。
+  patient: [低剂量阿司匹林的使用要结合个人风险。, 请核对产科医生为你制定的用药和复诊安排。]
+- id: 12
+  source: CMA-HDP-2020
+  section: 五、治疗／（三）降压治疗
+  quote: 酌情将收缩压控制在130~155 mmHg
+  topic: mild_bp_targets
+  group: CG-HDP-MILD-BP-TARGET
+  population: 无并发器官功能损伤的妊娠期高血压患者
+  exclusions: [organ_damage]
+  conditions: [[SBP, ">=", 140, mmHg], [DBP, ">=", 90, mmHg]]
+  combinator: OR
+  actions: [[monitor, 评估降压治疗并按器官功能选定目标, null, null]]
+  clinical: 妊娠期高血压达到140/90 mmHg相应界值时建议评估降压。未并发器官损伤时可酌情控制在收缩压130–155、舒张压80–105 mmHg。
+  patient: [孕期血压目标需要结合个人状况确定。, 请带上平时的血压记录，由医生确认用药。]
+- id: 13
+  source: NICE-NG133
+  section: 1.3.8 / 1.3.9
+  quote: target blood pressure of 135/85 mmHg
+  topic: mild_bp_targets
+  group: CG-HDP-MILD-BP-TARGET
+  population: 妊娠期伴慢性高血压者
+  conditions: [[SBP, ">=", 140, mmHg], [DBP, ">=", 90, mmHg]]
+  combinator: OR
+  actions: [[monitor, 持续血压达启动界值时治疗并以135/85为目标, null, null]]
+  clinical: NICE 对持续收缩压≥140或舒张压≥90 mmHg的慢性高血压孕妇建议降压，用药后目标135/85 mmHg。
+  patient: [慢性高血压孕妇需要与产科确认控制目标。, 请定期记录血压和用药情况。]
+- id: 14
+  source: ACOG-PB222
+  section: Recommendations, timing of delivery
+  quote: delivery rather than expectant management
+  topic: delivery_timing_preeclampsia
+  population: 妊娠期高血压或子痫前期无重度表现且达到37周者
+  weeks: [37, null]
+  conditions: [[gestational_weeks, ">=", 37, week]]
+  actions: [[deliver, 对无重度表现且达到37周者建议分娩, null, null]]
+  clinical: 妊娠期高血压或子痫前期无重度表现时，达到37周建议分娩。严重母胎并发症、重度表现须另行紧急判断。
+  patient: [接近足月时，血压问题可能影响分娩安排。, 请尽快向产科确认分娩时机。]
+- id: 15
+  source: CMA-HDP-2020
+  section: HELLP综合征的诊断和治疗
+  quote: 溶血、转氨酶水平升高及低血小板计数
+  topic: hellp_syndrome
+  type: criteria
+  stage: through_birth
+  population: 疑有溶血、肝损或低血小板的孕产妇
+  actions: [[refer_admit, 紧急检查溶血指标、转氨酶及血小板并产科评估, null, null]]
+  clinical: 溶血、肝酶升高和血小板减少提示 HELLP 综合征。血压或尿蛋白不典型时仍需结合实验室及临床紧急评估。
+  patient: [血液和肝功能检查同时出现异常，可能需要紧急处理。, 若出现持续上腹痛或明显不适，请立即到产科急诊。]
+  red_flags: [持续右上腹痛, 明显不适]
+- id: 16
+  source: CMA-HDP-2020
+  section: 四、诊断／（五）早期识别
+  quote: 有以头痛或视力障碍为首发表现者
+  topic: preeclampsia_warning_symptoms
+  stage: through_birth
+  population: 出现疑似子痫前期危险症状的孕产妇
+  actions: [[refer_admit, 紧急评估血压、尿蛋白及器官功能, null, null]]
+  clinical: 持续剧烈头痛、视力障碍、持续上腹痛可提示子痫前期恶化，需要立即产科评估。
+  patient: [孕期或产后出现严重头痛、视物异常或上腹痛需要警惕。, 请立即前往产科急诊。]
+  red_flags: [剧烈持续头痛, 看东西模糊, 持续上腹痛]
+tests:
+- {metrics: {stage: trimester_3, SBP: 160, DBP: 95}, entries: [3]}
+- {metrics: {stage: trimester_3, SBP: 159, DBP: 109}, entries: []}
+- {metrics: {stage: postpartum, SBP: 155, DBP: 110}, entries: [3]}
+- {metrics: {stage: trimester_1}, drugs: [氯沙坦], entries: [6]}
+- {metrics: {stage: postpartum}, drugs: [卡托普利], entries: []}
+- {metrics: {stage: trimester_3, magnesium_active: true, respiratory_rate: 12}, entries: [7]}
+- {metrics: {stage: trimester_3, magnesium_active: true, respiratory_rate: 16, urine_output: 25, patellar_reflex_present: true}, entries: []}

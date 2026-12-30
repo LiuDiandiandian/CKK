@@ -1,0 +1,28 @@
+term,standard_code,aliases
+卡托普利,ATC:C09AA01,开博通|captopril
+依那普利,ATC:C09AA02,enalapril|马来酸依那普利
+缬沙坦,ATC:C09CA03,代文|valsartan
+氯沙坦,ATC:C09CA01,科素亚|losartan|氯沙坦钾
+贝那普利,ATC:C09AA07,洛汀新|benazepril
+厄贝沙坦,ATC:C09CA04,安博维|irbesartan
+拉贝洛尔,ATC:C07AG01,labetalol
+硝苯地平,ATC:C08CA05,nifedipine
+肼屈嗪,ATC:C02DB02,hydralazine
+阿司匹林,ATC:B01AC06,aspirin
+硫酸镁,ATC:B05XA05,magnesium sulfate
+二甲双胍,ATC:A10BA02,metformin
+格列本脲,ATC:A10BB01,glibenclamide|glyburide
+胰岛素,ATC:A10A,insulin
+卡前列素氨丁三醇,ATC:G02AD04,卡前列素|欣母沛|carboprost
+麦角新碱,ATC:G02AB03,ergometrine|ergonovine
+甲基麦角新碱,ATC:G02AB01,methylergometrine|methylergonovine|Methergine
+缩宫素,ATC:H01BB02,催产素|oxytocin
+氨甲环酸,ATC:B02AA02,tranexamic acid
+收缩压,LOINC:8480-6,高压
+舒张压,LOINC:8462-4,低压
+空腹血糖,LOINC:1558-6,FPG
+二十四小时尿蛋白,LOINC:2889-4,24小时尿蛋白
+血小板计数,LOINC:777-3,血小板
+子痫前期,ICD-10:O14,preeclampsia
+妊娠期糖尿病,ICD-10:O24.4,GDM
+产后出血,ICD-10:O72,PPH

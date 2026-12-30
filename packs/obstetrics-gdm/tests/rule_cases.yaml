@@ -1,0 +1,57 @@
+- case_id: GDM-RULE-01
+  patient_metrics:
+    stage: trimester_2
+    gestational_weeks: 26
+    glucose_load_g: 75
+    fasting_glucose: 5.1
+  proposed_medications: []
+  expected:
+    triggered_entry_ids:
+    - CKP-OBS-GDM-0001
+- case_id: GDM-RULE-02
+  patient_metrics:
+    stage: trimester_2
+    gestational_weeks: 26
+    glucose_load_g: 75
+    fasting_glucose: 5.0
+    ogtt_1h_glucose: 9.9
+    ogtt_2h_glucose: 8.4
+  proposed_medications: []
+  expected:
+    triggered_entry_ids: []
+- case_id: GDM-RULE-03
+  patient_metrics:
+    stage: trimester_1
+    gestational_weeks: 12
+    glucose_load_g: 75
+    fasting_glucose: 5.1
+  proposed_medications: []
+  expected:
+    triggered_entry_ids: []
+- case_id: GDM-RULE-04
+  patient_metrics:
+    stage: postpartum
+    postpartum_weeks: 12
+    gdm_history: true
+  proposed_medications: []
+  expected:
+    triggered_entry_ids:
+    - CKP-OBS-GDM-0009
+- case_id: GDM-RULE-05
+  patient_metrics:
+    stage: postpartum
+    postpartum_weeks: 13
+    gdm_history: true
+  proposed_medications: []
+  expected:
+    triggered_entry_ids: []
+- case_id: GDM-RULE-06
+  patient_metrics:
+    stage: trimester_2
+    gestational_weeks: 21
+    type1_diabetes: true
+  proposed_medications:
+  - 二甲双胍
+  expected:
+    triggered_entry_ids:
+    - CKP-OBS-GDM-0010

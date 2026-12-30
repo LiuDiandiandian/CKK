@@ -1,0 +1,37 @@
+CMA-HDP-2020:
+  title: 妊娠期高血压疾病诊治指南（2020）
+  org: 中华医学会妇产科学分会
+  date: '2020-04-25'
+  rank: 2
+  url: https://cmab.yiigle.com/uploads/guide_html/妊娠期高血压疾病诊治指南（2020）.html
+CMQCC-HDP:
+  title: Improving Health Care Response to Hypertensive Disorders of Pregnancy
+  org: CMQCC
+  date: '2021-07-01'
+  rank: 3
+  url: https://s3.amazonaws.com/cdn.smfm.org/media/4526/CMQCC._Improving_Health_Care_Response_to_Hypertensive_Disorders_of_Pregnancy_Toolkit.pdf
+ACOG-CO767:
+  title: Emergent Therapy for Acute-Onset, Severe Hypertension During Pregnancy and
+    the Postpartum Period
+  org: ACOG
+  date: '2019-02-01'
+  rank: 3
+  url: https://pubmed.ncbi.nlm.nih.gov/30575639/
+ACOG-CO743:
+  title: 'ACOG Committee Opinion No. 743: Low-Dose Aspirin Use During Pregnancy'
+  org: ACOG / SMFM
+  date: '2018-07-01'
+  rank: 3
+  url: https://www.smfm.org/professionals/publications-clinical-guidelines/2018/acog-committee-opinion-743-low-dose-aspirin-use-during-pregnancy
+NICE-NG133:
+  title: 'NG133: Hypertension in pregnancy'
+  org: NICE
+  date: '2019-06-25'
+  rank: 3
+  url: https://www.nice.org.uk/guidance/ng133
+ACOG-PB222:
+  title: Gestational Hypertension and Preeclampsia
+  org: ACOG
+  date: '2020-06-01'
+  rank: 3
+  url: https://s3.amazonaws.com/cdn.smfm.org/media/4542/ACOG_Gestational_Hypertension_and_Preeclampsia.pdf

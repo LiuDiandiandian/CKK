@@ -1,0 +1,144 @@
+conflicts:
+  CG-GDM-SCREENING-CRITERIA: 国内指南常规行75 g一步法。有些美国指南采用50 g筛查后100 g确诊的两步法，负荷量、阈值和所需异常数均不同。
+  CG-GDM-ORAL-AGENTS: 国内指南首选胰岛素，无法使用时个体化考虑二甲双胍。NICE 对确诊空腹血糖低于7.0、短期生活干预未达标者可先用二甲双胍。
+entries:
+- id: 1
+  source: CMA-GDM-2022A
+  page: 2
+  section: 一、诊断／妊娠期糖尿病
+  quote: 5.1、10.0、8.5 mmol/L
+  topic: gestational_diabetes_screening
+  group: CG-GDM-SCREENING-CRITERIA
+  type: criteria
+  stage: second_third
+  weeks: [24, 28]
+  population: 妊娠24至28周且未明确孕前糖尿病者
+  conditions: [[fasting_glucose, ">=", 5.1, mmol/L], [ogtt_1h_glucose, ">=", 10.0, mmol/L], [ogtt_2h_glucose, ">=", 8.5, mmol/L]]
+  combinator: OR
+  actions: [[diagnose, 75克糖耐量试验任一项达阈值可诊断妊娠期糖尿病, ICD-10:O24.4, null]]
+  clinical: 妊娠24–28周75 g口服葡萄糖耐量试验，空腹≥5.1、1小时≥10.0或2小时≥8.5 mmol/L任一项达阈值支持诊断妊娠期糖尿病。
+  patient: [喝糖水的检查只要一个时间点达到界值，就需要由医生按妊娠期糖尿病评估。, 请带完整报告到产科讨论饮食与监测安排。]
+  rule: {and: [{"==": [{var: glucose_load_g}, 75]}, {gest_between: [{var: gestational_weeks}, 24, 28]}, {or: [{">=": [{var: fasting_glucose}, 5.1]}, {">=": [{var: ogtt_1h_glucose}, 10.0]}, {">=": [{var: ogtt_2h_glucose}, 8.5]}]}]}
+  relations: [[ICD-10:O24.4, 妊娠期糖尿病, DIAGNOSED_BY, LOINC:1558-6, 空腹血糖]]
+- id: 2
+  source: AHRQ-GDM
+  section: Table 1, Current Screening Strategies and Thresholds for GDM
+  quote: In two-step screening after positive
+  topic: gestational_diabetes_screening
+  group: CG-GDM-SCREENING-CRITERIA
+  level: L2
+  type: criteria
+  stage: second_third
+  weeks: [24, 28]
+  population: 妊娠24至28周使用 ACOG 两步检测策略者
+  conditions: [[fasting_glucose, ">=", 95, mg/dL], [ogtt_1h_glucose, ">=", 180, mg/dL], [ogtt_2h_glucose, ">=", 155, mg/dL], [ogtt_3h_glucose, ">=", 140, mg/dL]]
+  combinator: CUSTOM_JSON_LOGIC
+  actions: [[diagnose, 50 g初筛阳性后行100 g三小时口服葡萄糖耐量试验, ICD-10:O24.4, null]]
+  clinical: AHRQ 归纳的 ACOG 两步法以50 g负荷初筛。Carpenter–Coustan 的100 g确诊法按空腹、1、2、3小时95、180、155、140 mg/dL判读，通常至少两项异常。
+  patient: [有些地方先做一次简短筛查，异常再复查。, 请询问目前报告是第一步筛查还是确诊检查。]
+- id: 3
+  source: CMA-GDM-2022A
+  page: 2
+  section: 一、诊断／妊娠前糖尿病
+  quote: 7.0 mmol/L
+  topic: overt_diabetes_early_pregnancy
+  type: criteria
+  stage: early
+  population: 早孕首次就诊且既往未诊断糖尿病者
+  conditions: [[fasting_glucose, ">=", 7.0, mmol/L], [hba1c, ">=", 6.5, "%"]]
+  combinator: OR
+  actions: [[diagnose, 达到显性糖尿病界值时按既存糖尿病评估, null, null]]
+  clinical: 早孕空腹血糖≥7.0 mmol/L或规范化HbA1c≥6.5%提示显性糖尿病，结合症状及必要的复测确认。早孕空腹5.1 mmol/L本身不用于诊断妊娠期糖尿病。
+  patient: [早孕的空腹血糖判读和中期糖耐量检查不同。, 请与产科核对是否需要空腹复查或转诊。]
+- id: 4
+  source: CMA-GDM-2022B
+  section: 6-7 妊娠期血糖控制目标
+  quote: 餐前及FPG<5.3 mmol/L
+  topic: pregnancy_glucose_targets
+  population: 已诊断妊娠期糖尿病或妊娠前糖尿病者
+  conditions: [[fasting_glucose, "<", 5.3, mmol/L], [post_meal_1h_glucose, "<", 7.8, mmol/L], [post_meal_2h_glucose, "<", 6.7, mmol/L]]
+  combinator: CUSTOM_JSON_LOGIC
+  actions: [[monitor, 按规定时间监测食前及餐后血糖, null, null]]
+  clinical: 控制目标为空腹或餐前<5.3、餐后1小时<7.8或2小时<6.7 mmol/L。需兼顾低血糖，并明确糖耐量诊断阈值与日常目标的用途。
+  patient: [平时测血糖的目标和喝糖水筛查使用的数字不同。, 记录测量在饭前还是饭后，并带记录复诊。]
+- id: 5
+  source: CMA-GDM-2022A
+  section: 三、医学营养治疗；四、运动治疗
+  quote: 医学营养治疗
+  topic: gdm_lifestyle
+  population: 无运动限制且需要管理血糖的孕妇
+  actions: [[educate, 个体化安排医学营养及适宜运动, null, null]]
+  clinical: 妊娠期高血糖宜先用个体化医学营养和适宜活动。合理分配主食和总能量，防范饥饿性酮症。出现产科运动禁忌时先请产科评估。
+  patient: [控糖仍需要均衡进食，可与医生讨论主食的种类和每餐分量。, 请和产科或营养师确定可持续的饮食和活动计划。]
+  prohibited: [不要完全去掉主食或靠挨饿控糖]
+- id: 6
+  source: CMA-GDM-2022A
+  section: 五、药物治疗／胰岛素应用和二甲双胍
+  page: 6
+  quote: 胰岛素的应用指征
+  topic: gdm_oral_agents
+  group: CG-GDM-ORAL-AGENTS
+  population: 生活方式干预后仍不能达标的妊娠期糖尿病患者
+  conditions: [[lifestyle_targets_met, "==", false, null]]
+  actions: [[medicate, 首先评估胰岛素治疗，无法使用时个体化考虑二甲双胍, ATC:A10A, null]]
+  clinical: 妊娠期糖尿病生活方式干预仍未达标，首选胰岛素。拒绝、不能安全使用或难以获得胰岛素时，可在讨论获益风险后个体化考虑二甲双胍。
+  patient: [饮食和活动调整后若血糖持续偏高，医生可能安排用药。, 带血糖记录复诊，告诉医生你对注射及口服药的顾虑。]
+  prohibited: [不要自行用家里剩下的降糖药]
+- id: 7
+  source: NICE-NG3
+  section: 1.2.18–1.2.23
+  quote: within 1 to 2 weeks, offer metformin
+  topic: gdm_oral_agents
+  group: CG-GDM-ORAL-AGENTS
+  population: 确诊空腹低于7.0且饮食运动短期未达标者
+  conditions: [[fasting_glucose, "<", 7.0, mmol/L], [lifestyle_targets_met, "==", false, null]]
+  actions: [[medicate, 无相应禁忌时提供二甲双胍选择, ATC:A10BA02, null]]
+  clinical: NICE 对诊断空腹血糖低于7.0 mmol/L者可试行生活干预，1–2周后仍未达到目标时提供二甲双胍。禁忌或患者不接受时提供胰岛素。
+  patient: [有些指南在调整生活方式后允许选用口服药，适用情况要由医生判断。, 请携带血糖记录，由医生决定合适方案。]
+- id: 8
+  source: ADA-GDM-2026
+  section: Management of Gestational Diabetes Mellitus
+  quote: metformin and glyburide
+  topic: glyburide_not_first_line
+  type: medication_rule
+  population: 拟使用口服降糖药治疗妊娠期糖尿病的孕妇
+  actions: [[monitor, 用药升级时优先评估胰岛素, null, null]]
+  clinical: ADA 将胰岛素列为妊娠期糖尿病首选药物，二甲双胍和格列本脲不用于一线，因为可通过胎盘且部分患者控制不足。
+  patient: [常见的成人降糖药需要在孕期重新评估。, 请把药盒或处方带给产科医生。]
+  prohibited: [不要自行服用格列本脲替代医嘱用药]
+- id: 9
+  source: ADA-GDM-2026
+  section: Postpartum Care / Gestational Diabetes Mellitus
+  quote: at 4–12 weeks postpartum
+  topic: gdm_postpartum_followup
+  type: recommendation
+  stage: postpartum
+  population: 有妊娠期糖尿病史的产妇
+  conditions: [[postpartum_weeks, ">=", 4, week], [postpartum_weeks, "<=", 12, week]]
+  actions: [[monitor, 产后4至12周行75 g口服葡萄糖耐量试验, null, null]]
+  clinical: 有妊娠期糖尿病史者在产后4–12周进行空腹75 g口服葡萄糖耐量试验，按非妊娠标准判断，之后继续定期筛查。
+  patient: [即使生完后感觉正常，也需要复查糖代谢。, 请在产后4到12周预约喝糖水的复查。]
+  rule: {and: [{"==": [{var: stage}, postpartum]}, {"==": [{var: gdm_history}, true]}, {">=": [{var: postpartum_weeks}, 4]}, {"<=": [{var: postpartum_weeks}, 12]}]}
+  relations: [[ICD-10:O24.4, 妊娠期糖尿病, REQUIRES_MONITORING, CKK:PostpartumOGTT, 产后糖耐量复查]]
+- id: 10
+  source: CMA-GDM-2022A
+  page: 7
+  section: 五、药物治疗／二甲双胍
+  quote: 二甲双胍禁用于妊娠合并T1DM
+  topic: metformin_pregnancy_restrictions
+  type: medication_rule
+  population: 妊娠合并1型糖尿病或有其他明确禁忌者
+  conditions: [[type1_diabetes, "==", true, null]]
+  actions: [[refer_admit, 联系产科和内分泌科复核治疗方案, null, null]]
+  contraindications: [[二甲双胍, ATC:A10BA02, absolute, 妊娠合并1型糖尿病等属于该指南禁用范围]]
+  clinical: 国内指南列妊娠合并1型糖尿病、肝肾功能不全、心力衰竭、酮症酸中毒或急性感染为二甲双胍禁用场景，应由产科及内分泌科评估。
+  patient: [1型糖尿病孕妇的治疗需要专科医生安排。, 请联系产科和内分泌科复核正在使用的药。]
+  prohibited: [不要自行用二甲双胍替代胰岛素]
+  rule: {and: [{in: [{var: stage}, [trimester_1, trimester_2, trimester_3]]}, {"==": [{var: type1_diabetes}, true]}, {atc_match: [{var: proposed_medications}, "ATC:A10BA02"]}]}
+tests:
+- {metrics: {stage: trimester_2, gestational_weeks: 26, glucose_load_g: 75, fasting_glucose: 5.1}, entries: [1]}
+- {metrics: {stage: trimester_2, gestational_weeks: 26, glucose_load_g: 75, fasting_glucose: 5.0, ogtt_1h_glucose: 9.9, ogtt_2h_glucose: 8.4}, entries: []}
+- {metrics: {stage: trimester_1, gestational_weeks: 12, glucose_load_g: 75, fasting_glucose: 5.1}, entries: []}
+- {metrics: {stage: postpartum, postpartum_weeks: 12, gdm_history: true}, entries: [9]}
+- {metrics: {stage: postpartum, postpartum_weeks: 13, gdm_history: true}, entries: []}
+- {metrics: {stage: trimester_2, gestational_weeks: 21, type1_diabetes: true}, drugs: [二甲双胍], entries: [10]}

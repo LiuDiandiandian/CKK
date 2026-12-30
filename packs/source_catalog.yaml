@@ -1,0 +1,84 @@
+CMA-HDP-2020:
+  title: 妊娠期高血压疾病诊治指南（2020）
+  org: 中华医学会妇产科学分会
+  date: "2020-04-25"
+  rank: 2
+  url: https://cmab.yiigle.com/uploads/guide_html/妊娠期高血压疾病诊治指南（2020）.html
+ACOG-CO743:
+  title: "ACOG Committee Opinion No. 743: Low-Dose Aspirin Use During Pregnancy"
+  org: ACOG / SMFM
+  date: "2018-07-01"
+  rank: 3
+  url: https://www.smfm.org/professionals/publications-clinical-guidelines/2018/acog-committee-opinion-743-low-dose-aspirin-use-during-pregnancy
+ACOG-CO767:
+  title: "Emergent Therapy for Acute-Onset, Severe Hypertension During Pregnancy and the Postpartum Period"
+  org: ACOG
+  date: "2019-02-01"
+  rank: 3
+  url: https://pubmed.ncbi.nlm.nih.gov/30575639/
+ACOG-PB222:
+  title: Gestational Hypertension and Preeclampsia
+  org: ACOG
+  date: "2020-06-01"
+  rank: 3
+  url: https://s3.amazonaws.com/cdn.smfm.org/media/4542/ACOG_Gestational_Hypertension_and_Preeclampsia.pdf
+CMQCC-HDP:
+  title: Improving Health Care Response to Hypertensive Disorders of Pregnancy
+  org: CMQCC
+  date: "2021-07-01"
+  rank: 3
+  url: https://s3.amazonaws.com/cdn.smfm.org/media/4526/CMQCC._Improving_Health_Care_Response_to_Hypertensive_Disorders_of_Pregnancy_Toolkit.pdf
+NICE-NG133:
+  title: "NG133: Hypertension in pregnancy"
+  org: NICE
+  date: "2019-06-25"
+  rank: 3
+  url: https://www.nice.org.uk/guidance/ng133
+CMA-GDM-2022A:
+  title: 妊娠期高血糖诊治指南（2022）［第一部分］
+  org: 中华医学会妇产科学分会 / 围产医学分会
+  date: "2022-01-25"
+  rank: 2
+  url: https://xa3yuanlib.yuntsg.com/ueditor/jsp/upload/file/20220907/1662557691317055727.pdf
+CMA-GDM-2022B:
+  title: 妊娠期高血糖诊治指南（2022）［第二部分］
+  org: 中华医学会妇产科学分会 / 围产医学分会
+  date: "2022-02-25"
+  rank: 2
+  url: https://cs.medjournals.cn/article/doi/full/10.3760/cma.j.cn112141-20210917-00529
+ADA-GDM-2026:
+  title: "Standards of Care in Diabetes 2026, Section 15: Management of Diabetes in Pregnancy"
+  org: ADA
+  date: "2025-12-08"
+  rank: 3
+  url: https://diabetesjournals.org/care/article/49/Supplement_1/S321/163918/
+AHRQ-GDM:
+  title: Screening for Gestational Diabetes Mellitus, Evidence Synthesis No. 204
+  org: AHRQ
+  date: "2021-08-01"
+  rank: 4
+  url: https://www.ncbi.nlm.nih.gov/sites/books/NBK573103/
+NICE-NG3:
+  title: "NG3: Diabetes in pregnancy"
+  org: NICE
+  date: "2015-02-25"
+  rank: 3
+  url: https://www.nice.org.uk/guidance/ng3
+CMA-PPH-2023:
+  title: 产后出血预防与处理指南（2023）
+  org: 中华医学会妇产科学分会 / 围产医学分会
+  date: "2023-06-25"
+  rank: 2
+  url: https://cspm.cma.org.cn/index/news?id=3474
+FIGO-PPH-2022:
+  title: FIGO recommendations on the management of postpartum hemorrhage 2022
+  org: FIGO
+  date: "2022-03-01"
+  rank: 3
+  url: https://pmc.ncbi.nlm.nih.gov/articles/PMC9313855/
+WHO-PPH-2025:
+  title: Consolidated guidelines for the prevention, diagnosis and treatment of postpartum haemorrhage
+  org: WHO / FIGO / ICM
+  date: "2025-10-05"
+  rank: 3
+  url: https://www.ncbi.nlm.nih.gov/books/NBK619233/

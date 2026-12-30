@@ -1,0 +1,60 @@
+- case_id: HDP-RULE-01
+  patient_metrics:
+    stage: trimester_3
+    SBP: 160
+    DBP: 95
+  proposed_medications: []
+  expected:
+    triggered_entry_ids:
+    - CKP-OBS-HDP-0003
+- case_id: HDP-RULE-02
+  patient_metrics:
+    stage: trimester_3
+    SBP: 159
+    DBP: 109
+  proposed_medications: []
+  expected:
+    triggered_entry_ids: []
+- case_id: HDP-RULE-03
+  patient_metrics:
+    stage: postpartum
+    SBP: 155
+    DBP: 110
+  proposed_medications: []
+  expected:
+    triggered_entry_ids:
+    - CKP-OBS-HDP-0003
+- case_id: HDP-RULE-04
+  patient_metrics:
+    stage: trimester_1
+  proposed_medications:
+  - 氯沙坦
+  expected:
+    triggered_entry_ids:
+    - CKP-OBS-HDP-0006
+- case_id: HDP-RULE-05
+  patient_metrics:
+    stage: postpartum
+  proposed_medications:
+  - 卡托普利
+  expected:
+    triggered_entry_ids: []
+- case_id: HDP-RULE-06
+  patient_metrics:
+    stage: trimester_3
+    magnesium_active: true
+    respiratory_rate: 12
+  proposed_medications: []
+  expected:
+    triggered_entry_ids:
+    - CKP-OBS-HDP-0007
+- case_id: HDP-RULE-07
+  patient_metrics:
+    stage: trimester_3
+    magnesium_active: true
+    respiratory_rate: 16
+    urine_output: 25
+    patellar_reflex_present: true
+  proposed_medications: []
+  expected:
+    triggered_entry_ids: []
