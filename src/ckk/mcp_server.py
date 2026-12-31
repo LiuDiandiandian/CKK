@@ -27,6 +27,15 @@ class WarningCoverage(Model):
     covered: list[bool]
 
 
+_CASE_FACTS_GUIDANCE = (
+    "known_patient_facts 是本病例已知的客观输入，按原单位与引用指南中的阈值和比较符号核对。"
+    "在适用人群中，从已知实测值与指南阈值得出的正确比较属于 ENTAILED，"
+    "不因指南原文未列出该患者测量值而判为 UNSUPPORTED。"
+    "检查单位、否定、边界和适用条件。不得推定缺失数值或既往史，"
+    "病例事实本身不证明证据未给出的诊断或治疗建议。"
+)
+
+
 class Kernel:
     def __init__(self, paths: list[Path], *, client=None, research: bool = False):
         self.packs = []
@@ -83,6 +92,7 @@ class Kernel:
     def ckk_verify_response(
         self, draft_response: str, cited_entry_ids: list[str], evidence_entry_ids: list[str],
         rule_eval_json: dict | None = None, audience: Audience = "clinician",
+        patient_context: dict | None = None,
     ) -> dict:
         rules = RuleEvalResult.model_validate_json(canonical(rule_eval_json)) if rule_eval_json else None
         selected = []
@@ -98,9 +108,10 @@ class Kernel:
             draft_response, bundle, rules, audience, cited_ids=cited_entry_ids,
             judge_batch=self.judge_entailment_batch if self.client else None,
             warning_judge=self.judge_warning_coverage if self.client else None,
+            patient_context=patient_context,
         ).model_dump(mode="json")
 
-    def judge_entailment(self, claim: str, entries: list) -> Entailment:
+    def judge_entailment(self, claim: str, entries: list, patient_context: dict | None = None) -> Entailment:
         payload = {
             "claim": claim,
             "references": [
@@ -111,30 +122,38 @@ class Kernel:
                 for e in entries
             ],
         }
+        instruction = ("仅依据指定证据判断原子断言：蕴含 ENTAILED，"
+                       "矛盾 CONTRADICTED，证据不足 UNSUPPORTED。检查量纲、孕周、否定、用药及条件。")
+        if patient_context:
+            payload["known_patient_facts"] = patient_context
+            instruction += _CASE_FACTS_GUIDANCE
         result, _ = self.client.structured([
-            {"role": "system", "content": "仅依据指定证据判断原子断言：蕴含 ENTAILED，"
-             "矛盾 CONTRADICTED，证据不足 UNSUPPORTED。检查量纲、孕周、否定、用药及条件。"},
+            {"role": "system", "content": instruction},
             {"role": "user", "content": canonical(payload)},
         ], EntailmentResult, role="judge")
         return result.verdict
 
-    def judge_entailment_batch(self, claims: list[tuple[str, list]]) -> list[Entailment]:
+    def judge_entailment_batch(
+        self, claims: list[tuple[str, list]], patient_context: dict | None = None,
+    ) -> list[Entailment]:
         catalog = {entry.entry_id: {
             "source_quote": entry.source.anchor.verbatim_quote,
             "applicability": entry.applicability.model_dump(mode="json"),
             "structured_logic": entry.structured_logic.model_dump(mode="json"),
             "expression": entry.dual_expression.model_dump(mode="json"),
         } for _, entries in claims for entry in entries}
-        return self._ordered_judgments(
-            "逐项判定医学断言，按原顺序输出一项结论。"
+        instruction = ("逐项判定医学断言，按原顺序输出一项结论。"
              "只依据该项标注的证据判断。蕴含 ENTAILED，矛盾 CONTRADICTED，证据不足 UNSUPPORTED。"
-             "保留剂量、孕周、数值单位、否定和适用条件。",
-            {
-                "claims": [{"claim": claim, "citations": [entry.entry_id for entry in entries]}
-                           for claim, entries in claims],
-                "entries": catalog,
-            }, "claims", EntailmentBatch, "verdicts",
-        )
+             "保留剂量、孕周、数值单位、否定和适用条件。")
+        payload = {
+            "claims": [{"claim": claim, "citations": [entry.entry_id for entry in entries]}
+                       for claim, entries in claims],
+            "entries": catalog,
+        }
+        if patient_context:
+            payload["known_patient_facts"] = patient_context
+            instruction += _CASE_FACTS_GUIDANCE
+        return self._ordered_judgments(instruction, payload, "claims", EntailmentBatch, "verdicts")
 
     def judge_warning_coverage(self, draft: str, requirements: list[WarningRequirement]) -> list[bool]:
         return self._ordered_judgments(

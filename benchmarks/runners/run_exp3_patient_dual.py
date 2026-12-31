@@ -12,7 +12,7 @@ from ckk.models import Model
 from ckk.pack_loader import canonical
 from ckk.verifier import verify_response
 
-from .common import RESULTS, atomic_write, blind_order, dataset, initialize, reuse_trace, run_group
+from .common import RESULTS, atomic_write, blind_order, case_patient_facts, dataset, initialize, reuse_trace, run_group
 from .run_exp2_cdss_ablation import Answer, generate, model_context, payload_from_hits
 
 GROUPS = (
@@ -94,6 +94,7 @@ def run(session=None):
                 decision = verify_response(
                     draft.answer, bundle, rules, "patient", judge_batch=kernel.judge_entailment_batch,
                     warning_judge=kernel.judge_warning_coverage, retry=retry,
+                    patient_context=case_patient_facts(case),
                 )
                 decisions.append(decision.model_dump(mode="json"))
                 action = decision.action

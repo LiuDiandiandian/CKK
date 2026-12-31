@@ -12,7 +12,7 @@ from .pack_loader import canonical
 
 
 CKK = Namespace("http://openckp.org/ontology#")
-SAFETY_EDGES = {"CONTRAINDICATES", "REQUIRES_MONITORING", "ESCALATES_TO"}
+SAFETY_EDGES = {"CONTRAINDICATES", "REQUIRES_MONITORING", "ESCALATES_TO", "TREATED_BY"}
 
 
 def entry_node(entry: KnowledgeEntry) -> URIRef:

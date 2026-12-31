@@ -24,6 +24,11 @@ def dataset(name):
     return read_data(DATASETS / name)
 
 
+def case_patient_facts(case: dict) -> dict:
+    """Give the verifier the observed context without exposing gold or judge labels."""
+    return case.get("patient_context") or {}
+
+
 def atomic_write(path, content):
     path.parent.mkdir(exist_ok=True, parents=True)
     temporary = path.with_suffix(path.suffix + ".tmp")

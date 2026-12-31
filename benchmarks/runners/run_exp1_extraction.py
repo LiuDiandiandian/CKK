@@ -21,10 +21,10 @@ def negatives(case, group):
     return {"validation": report.model_dump(mode="json")}
 
 
-def run():
+def run(session=None):
     from benchmarks.metrics.summarize import stage_one_table
 
-    client, kernel, run_id = initialize()
+    client, kernel, run_id = session or initialize()
     extractor = Extractor(client, kernel.rule_engine.terminology)
     rows = dataset("bench_extraction.jsonl")
     positive = [case for case in rows if case["kind"] == "positive"]

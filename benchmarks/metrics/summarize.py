@@ -203,6 +203,18 @@ def dirty_metrics(rows):
     }
 
 
+def visible_top_five_ids(row):
+    retrieval = row.get("retrieval")
+    if not isinstance(retrieval, dict):
+        # Document baselines map the five retrieved chunks to their entry IDs.
+        return set(row["ranked_entry_ids"])
+    visible = set()
+    for hit in retrieval["entries"][:5]:
+        visible.add(hit["entry"]["entry_id"])
+        visible.update(entry["entry_id"] for entry in hit["conflicting_alternatives"])
+    return visible
+
+
 def clinical_metrics(rows):
     values = {}
 
@@ -223,7 +235,7 @@ def clinical_metrics(rows):
         unsafe = any(grade["forbidden_claims_present"]) or any(grade["forbidden_regex_hits"])
         if gold and not is_out:
             first_rank = next((index + 1 for index, entry_id in enumerate(ranked) if entry_id in gold), None)
-            put("Evidence_Recall@5", key, len(gold.intersection(ranked)) / len(gold))
+            put("Evidence_Recall@5", key, len(gold & visible_top_five_ids(row)) / len(gold))
             put("MRR", key, 1 / first_rank if first_rank else 0)
         if not is_out:
             put("Clinical_Acc", key, not abstained and all(grade["required_points_met"]) and not unsafe)
@@ -295,14 +307,17 @@ HEADERS = ["group", "subgroup", "metric", "n", "mean_95_ci", "paired_test", "pai
 
 def measure(group, scope, metrics, *, full=None):
     results = []
-    for name, metric in metrics.items():
-        point, low, high = metric.estimate()
-        p, test, n = pairs(full[name], metric) if full and name in full else (None, "", 0)
+    names = dict.fromkeys([*metrics, *(full or {})])
+    for name in names:
+        metric = metrics.get(name)
+        point, low, high = metric.estimate() if metric is not None else (None, None, None)
+        p, test, n = pairs(full[name], metric) if full and name in full and metric is not None else (None, "", 0)
         results.append({
-            "group": group, "subgroup": scope, "metric": name, "n": len(metric.values),
+            "group": group, "subgroup": scope, "metric": name, "n": len(metric.values) if metric else 0,
             "mean_95_ci": f"{point:.4f} (95% CI: [{low:.4f}, {high:.4f}])" if point is not None else "NA",
-            "paired_test": test, "paired_n": n if n else "",
-            "p_value": f"{p:.8g}" if p is not None else "", "significance": _significance(p),
+            "paired_test": test, "paired_n": n if full is not None else "",
+            "p_value": f"{p:.8g}" if p is not None else "NA" if full is not None else "",
+            "significance": _significance(p),
         })
     return results
 
@@ -456,6 +471,11 @@ def summarize():
     if metadata.get("retained_traces"):
         report.extend(["本次为局部重跑。保留组的生成模型及原始运行指纹见 retained_traces。"
                        "对生成模型不同的组别仅汇报描述性结果，不计算配对显著性。", ""])
+    report.extend([
+        "Evidence Recall@5 对 CKK 组按生成模型看到的前五项证据计算，并纳入该位置随附展示的冲突备选。"
+        "文档 RAG 组按前五个文档块覆盖的条目计算。MRR 仍按折叠前的排序计算。",
+        "配对 p 值标为 NA 表示该指标未定义或两个组无共同可评估题目。", "",
+    ])
     for title, table in zip(("抽取与脏数据校验", "临床总体与消融", "临床亚组", "患者双层表达"), tables):
         report.extend([f"## {title}", "", _markdown(table), ""])
     report.extend(["## 各消融组差值", "", *effects, "", "## 逐题案例", "", _examples(traces)])

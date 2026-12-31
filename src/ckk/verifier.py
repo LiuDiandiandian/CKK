@@ -57,8 +57,10 @@ class VerificationDecision(Model):
     safe_response: str | None = None
 
 
-EntailmentJudge = Callable[[str, list[KnowledgeEntry]], Entailment]
-BatchEntailmentJudge = Callable[[list[tuple[str, list[KnowledgeEntry]]]], list[Entailment]]
+EntailmentJudge = (Callable[[str, list[KnowledgeEntry]], Entailment]
+                   | Callable[[str, list[KnowledgeEntry], dict], Entailment])
+ClaimBatch = list[tuple[str, list[KnowledgeEntry]]]
+BatchEntailmentJudge = Callable[[ClaimBatch], list[Entailment]] | Callable[[ClaimBatch, dict], list[Entailment]]
 WarningKind = Literal["red_flag", "prohibition", "escalation"]
 
 
@@ -197,6 +199,7 @@ def verify_response(
     audience: Audience = "clinician", *, cited_ids: list[str] | None = None,
     judge: EntailmentJudge | None = None, judge_batch: BatchEntailmentJudge | None = None,
     warning_judge: WarningJudge | None = None, retry: int = 0,
+    patient_context: dict | None = None,
 ) -> VerificationDecision:
     rules = rules or RuleEvalResult()
     authoritative = [hit for hit in evidence.entries if hit.entry.knowledge_level in {"L1", "L2"}]
@@ -240,9 +243,13 @@ def verify_response(
                  if not _nonclaim(claim)]
         linked = [(claim, [allowed[key] for key in references]) for _, claim, references in spans]
         grounded = [(claim, items) for claim, items in linked if items]
-        judged = judge_batch(grounded) if judge_batch and grounded else [
-            (judge or _local_entailment)(claim, items) for claim, items in grounded
-        ]
+        context_args = (patient_context,) if patient_context else ()
+        if judge_batch and grounded:
+            judged = judge_batch(grounded, *context_args)
+        elif judge:
+            judged = [judge(claim, items, *context_args) for claim, items in grounded]
+        else:
+            judged = [_local_entailment(claim, items) for claim, items in grounded]
         if len(judged) != len(grounded):
             raise ValueError("Incomplete entailment verdicts")
         verdict_iterator = iter(judged)

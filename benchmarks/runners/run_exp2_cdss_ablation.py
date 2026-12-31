@@ -14,7 +14,7 @@ from ckk.verifier import CITATION, Entailment, verify_response
 
 from benchmarks.baselines.doc_rag import DocumentRAG
 
-from .common import dataset, initialize, reuse_trace, run_group
+from .common import case_patient_facts, dataset, initialize, reuse_trace, run_group
 
 
 @dataclass(frozen=True)
@@ -222,6 +222,7 @@ def run(session=None):
                 decision = verify_response(
                     draft.answer, bundle, rules, judge_batch=kernel.judge_entailment_batch,
                     warning_judge=kernel.judge_warning_coverage, retry=retry,
+                    patient_context=case_patient_facts(case),
                 )
                 decisions.append(decision.model_dump(mode="json"))
                 action = decision.action
