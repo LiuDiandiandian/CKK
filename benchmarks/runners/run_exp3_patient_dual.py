@@ -7,12 +7,12 @@ from typing import Annotated
 
 from pydantic import Field
 
-from ckk.dual_layer import assemble, unexplained_jargon
+from ckk.dual_layer import assemble, patient_display, unexplained_jargon
 from ckk.models import Model
 from ckk.pack_loader import canonical
 from ckk.verifier import verify_response
 
-from .common import RESULTS, atomic_write, blind_order, dataset, initialize, run_group
+from .common import RESULTS, atomic_write, blind_order, dataset, initialize, reuse_trace, run_group
 from .run_exp2_cdss_ablation import Answer, generate, model_context, payload_from_hits
 
 GROUPS = (
@@ -41,8 +41,9 @@ class BlindRatings(Model):
 
 
 def readability(answer):
+    answer = patient_display(answer)
     sentence_lengths = [
-        len(re.sub(r"\s|\[CKP-[A-Z0-9-]+\]", "", part))
+        len(re.sub(r"\s", "", part))
         for part in re.split(r"[。！？；\n]", answer)
         if part.strip()
     ]
@@ -53,8 +54,8 @@ def readability(answer):
     }
 
 
-def run():
-    client, kernel, run_id = initialize()
+def run(session=None):
+    client, kernel, run_id = session or initialize()
     questions = dataset("bench_patient_edu.jsonl")
     generation = {}
 
@@ -91,12 +92,13 @@ def run():
         if group == GROUPS[3]:
             for retry in range(3):
                 decision = verify_response(
-                    draft.answer, bundle, rules, "patient", judge_batch=kernel.judge_entailment_batch, retry=retry,
+                    draft.answer, bundle, rules, "patient", judge_batch=kernel.judge_entailment_batch,
+                    warning_judge=kernel.judge_warning_coverage, retry=retry,
                 )
                 decisions.append(decision.model_dump(mode="json"))
                 action = decision.action
                 if decision.action == "PASS":
-                    final = draft.answer
+                    final = decision.safe_response or draft.answer
                     break
                 if decision.action in {"ABSTAIN", "ESCALATE_HUMAN"}:
                     final = decision.safe_response or ""
@@ -110,18 +112,21 @@ def run():
             "initial_answer": first.model_dump(mode="json"), "last_draft": draft.model_dump(mode="json"),
             "revision_drafts": [candidate.model_dump(mode="json") for candidate, _ in revisions],
             "verification": decisions, "final_answer": final, "final_action": action,
+            "patient_display_answer": patient_display(final),
             "readability": readability(final),
         }
 
     for group in GROUPS:
-        traces = run_group("exp3", group, questions, experimental, run_id)
+        traces = reuse_trace("exp3", group, questions)
+        if traces is None:
+            traces = run_group("exp3", group, questions, experimental, run_id)
         generation[group] = {row["question_id"]: row for row in traces}
 
     def variants(case):
         key = case["question_id"]
         return [
             {"label": f"{key}-{chr(65 + index)}",
-             "answer": generation[group][key]["final_answer"], "group": group}
+             "answer": patient_display(generation[group][key]["final_answer"]), "group": group}
             for index, group in enumerate(blind_order(key, GROUPS))
         ]
 

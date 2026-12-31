@@ -52,11 +52,24 @@ def schemas(output: Path = Path("spec")):
 
 
 @app.command()
-def parse(source: Path, output: Path = typer.Option(Path("span_anchors.jsonl"))):
+def parse(
+    source: Path,
+    output: Path = typer.Option(Path("span_anchors.jsonl"), "--out", "--output"),
+    multimodal: bool = typer.Option(False, "--multimodal/--no-multimodal"),
+):
     """Parse a source document into anchored blocks."""
     from .parser import parse_source
 
-    anchors = parse_source(source)
+    vision_fn = None
+    if multimodal and source.suffix.lower() in {".pdf", ".png", ".jpg", ".jpeg", ".webp"}:
+        from .llm_client import LLMClient
+
+        client = LLMClient()
+
+        def vision_fn(image: bytes, mime: str, prompt: str) -> str:
+            return client.complete_vision(image, mime, prompt).content
+
+    anchors = parse_source(source, vision_fn=vision_fn, enable_multimodal=multimodal)
     output.write_text("".join(anchor.model_dump_json() + "\n" for anchor in anchors), encoding="utf-8")
 
 

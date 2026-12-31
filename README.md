@@ -40,6 +40,10 @@ foreach ($pack in @('obstetrics-hdp', 'obstetrics-gdm', 'obstetrics-pph-core')) 
 
 脚本按题保存真实推理、检索、核验和评分，已完成题号可断点续跑。更换模型、代码或基准数据前，先归档已有 `results/`，并保留请求缓存用于相同请求复用。人工审阅者只需收到 `human_blind_review_sheet.csv`，分组映射保存在独立文件。
 
+已有完整实验时，可用 `python -m benchmarks.runners.rerun_guardrails` 仅刷新 Exp-2 的五个守门员组、Exp-3 的患者双层组及独立盲评。结果齐全后自动归档原始结果，并写入新报告和前后对照表。主模型变更时，前后差值同时反映模型和守门员改动。
+
+`ckk parse source.pdf --multimodal --out anchors.jsonl` 可补录 PDF 中的流程图与扫描页，也可以直接输入 PNG、JPEG 或 WebP。视觉端点由 `CKK_VISION_*` 配置，留空时继承主端点并要求主模型支持图片。普通文档解析默认使用离线文本模式。
+
 ## MCP 接入
 
 用 `ckk-mcp-server` 通过 stdio 启动。可通过 `CKK_PACK_PATHS` 传入包目录，多个目录使用系统的路径列表分隔符。SDK 可通过 `from ckk.mcp_server import Kernel` 在进程内调用。

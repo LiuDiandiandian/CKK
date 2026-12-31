@@ -67,6 +67,25 @@ def initialize():
     return client, kernel, run_id
 
 
+def reuse_trace(experiment, group, cases):
+    """Return an explicitly retained trace, after identity and input verification."""
+    path = trace_path(experiment, group)
+    metadata = read_data(RESULTS / "run_metadata.json")
+    retained = metadata.get("retained_traces", {}).get(path.name)
+    if retained is None:
+        return None
+    if file_sha256(path) != retained["sha256"]:
+        raise ValueError(f"Retained trace digest mismatch: {path.name}")
+    rows = read_data(path)
+    if (len(rows) != len(cases) or any(
+        row["run_id"] != retained["run_id"] or row["group"] != group
+        or row["question_id"] != case.get("question_id", case.get("sample_id"))
+        or row["input"] != case for row, case in zip(rows, cases)
+    )):
+        raise ValueError(f"Retained trace is incompatible with the dataset: {path.name}")
+    return rows
+
+
 def _tracked(function, case, run_id, group):
     audit = []
     token = CALL_AUDIT.set(audit)

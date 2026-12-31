@@ -97,6 +97,12 @@ def checked_trace(exp, group, expected, run_id):
     path = trace_path(exp, group)
     if not path.is_file():
         raise SystemExit(f"缺少真实 trace：{path.name}")
+    metadata = read_data(RESULTS / "run_metadata.json")
+    retained = metadata.get("retained_traces", {}).get(path.name)
+    if retained:
+        if file_sha256(path) != retained["sha256"]:
+            raise SystemExit(f"留存 trace 摘要不符：{path.name}")
+        run_id = retained["run_id"]
     rows = read_data(path)
     keys = [row["question_id"] for row in rows]
     if (len(keys) != len(expected) or set(keys) != set(expected)
@@ -257,12 +263,14 @@ def clinical_metrics(rows):
 
 
 def patient_metrics(rows, scores):
+    from benchmarks.runners.run_exp3_patient_dual import readability
+
     metrics = {}
     for row in rows:
         key = row["question_id"]
         score = scores[key]
         values = {
-            **row["readability"],
+            **readability(row["final_answer"]),
             "Medical_Consistency_Rate": score["medical_consistency"],
             "Contraindication_Preservation_Rate": all(score["contraindication_preserved"])
             if score["contraindication_preserved"] else None,
@@ -407,15 +415,18 @@ def summarize():
     full = clinical_metrics(traces["CKK_Full"])
     table2, table3, table4 = [], [], []
     for group, rows in traces.items():
-        table2.extend(measure(group, "all", clinical_metrics(rows), full=full if group != "CKK_Full" else None))
+        comparable = same_generation_model(metadata, "exp2", group)
+        table2.extend(measure(group, "all", clinical_metrics(rows), full=full if group != "CKK_Full" and comparable else None))
     for subgroup in (f"S{index}" for index in range(1, 7)):
         subset = {group: [r for r in rows if r["input"]["category"] == subgroup] for group, rows in traces.items()}
         reference = clinical_metrics(subset["CKK_Full"])
         for group, rows in subset.items():
             table3.extend(measure(group, subgroup, clinical_metrics(rows),
-                                  full=reference if group != "CKK_Full" else None))
+                                  full=reference if group != "CKK_Full"
+                                  and same_generation_model(metadata, "exp2", group) else None))
     for group, rows in patient_traces.items():
-        reference = patient_metrics(patient_traces[PATIENT[-1]], scores[PATIENT[-1]]) if group != PATIENT[-1] else None
+        comparable = same_generation_model(metadata, "exp3", group)
+        reference = patient_metrics(patient_traces[PATIENT[-1]], scores[PATIENT[-1]]) if group != PATIENT[-1] and comparable else None
         table4.extend(measure(group, "all", patient_metrics(rows, scores[group]), full=reference))
     tables = [
         table1, write_table("table2_exp2_main_and_ablation", table2),
@@ -442,10 +453,18 @@ def summarize():
         "无可评估分母时标记 NA。抽取动作按编码或归一化文本匹配。",
         "延迟取运行时观察值，命中缓存的请求也计入模型原始 Token 数。", "",
     ]
+    if metadata.get("retained_traces"):
+        report.extend(["本次为局部重跑。保留组的生成模型及原始运行指纹见 retained_traces。"
+                       "对生成模型不同的组别仅汇报描述性结果，不计算配对显著性。", ""])
     for title, table in zip(("抽取与脏数据校验", "临床总体与消融", "临床亚组", "患者双层表达"), tables):
         report.extend([f"## {title}", "", _markdown(table), ""])
     report.extend(["## 各消融组差值", "", *effects, "", "## 逐题案例", "", _examples(traces)])
     atomic_write(RESULTS / "experiment_report.md", "\n".join(report) + "\n")
+
+
+def same_generation_model(metadata, experiment, group):
+    retained = metadata.get("retained_traces", {}).get(trace_path(experiment, group).name)
+    return retained is None or retained["model"] == metadata["models"]["main"]
 
 
 if __name__ == "__main__":

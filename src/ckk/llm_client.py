@@ -1,5 +1,6 @@
 """OpenAI-compatible inference with validated structured output and SQLite caching."""
 
+import base64
 import hashlib
 import json
 import os
@@ -10,6 +11,7 @@ from contextvars import ContextVar
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from time import perf_counter
+from typing import Callable
 
 from dotenv import load_dotenv
 from openai import BadRequestError, OpenAI
@@ -70,11 +72,18 @@ class LLMClient:
                 os.environ.get(f"CKK_{role.upper()}_API_KEY") or key,
             ) for role in ("main", "judge", "embedding")
         }
+        main = self.endpoints["main"]
+        self.endpoints["vision"] = Endpoint(
+            os.environ.get("CKK_VISION_MODEL") or main.model,
+            os.environ.get("CKK_VISION_BASE_URL") or main.base_url,
+            os.environ.get("CKK_VISION_API_KEY") or main.api_key,
+        )
         self.path = Path(os.environ.get("CKK_CACHE_DB", ".cache/llm_cache.sqlite"))
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.clients: dict[str, OpenAI] = {}
         self.local_model = None
         self.local_lock = threading.Lock()
+        self.vision_lock = threading.Lock()
         self.unsupported_formats: set[tuple[str, str]] = set()
         with closing(self._connect()) as connection:
             connection.execute("PRAGMA journal_mode=WAL")
@@ -106,10 +115,35 @@ class LLMClient:
 
     def complete(self, messages: list[dict], *, role: str = "main",
                  response_format: dict | None = None, bypass_cache: bool = False) -> Completion:
-        endpoint = self.endpoints[role]
-        request = {"model": endpoint.model, "temperature": 0.0, "messages": messages}
+        request = {"model": self.endpoints[role].model, "temperature": 0.0, "messages": messages}
         if response_format is not None:
             request["response_format"] = response_format
+        return self._complete(request, role, bypass_cache=bypass_cache)
+
+    def complete_vision(self, image_bytes: bytes, mime_type: str, prompt: str, *,
+                        role: str = "vision") -> Completion:
+        if not image_bytes or mime_type not in {"image/png", "image/jpeg", "image/webp"}:
+            raise ValueError("Vision expects nonempty PNG, JPEG or WebP image bytes")
+        request = {
+            "model": self.endpoints[role].model, "temperature": 0.0, "kind": "vision",
+            "prompt": prompt, "mime_type": mime_type,
+            "image_sha256": hashlib.sha256(image_bytes).hexdigest(),
+        }
+
+        def wire_request() -> dict:
+            data = base64.b64encode(image_bytes).decode("ascii")
+            messages = [{"role": "user", "content": [
+                {"type": "text", "text": prompt},
+                {"type": "image_url", "image_url": {"url": f"data:{mime_type};base64,{data}"}},
+            ]}]
+            return {"model": request["model"], "temperature": request["temperature"], "messages": messages}
+
+        with self.vision_lock:
+            return self._complete(request, role, wire_request=wire_request)
+
+    def _complete(self, request: dict, role: str, *, bypass_cache: bool = False,
+                  wire_request: Callable[[], dict] | None = None) -> Completion:
+        endpoint = self.endpoints[role]
         key, cached = self._get(endpoint, request)
         audit = CALL_AUDIT.get()
         event = {"role": role, "request_id": key, "request": request}
@@ -120,7 +154,7 @@ class LLMClient:
                 audit.append({**event, **asdict(completion), "seconds": perf_counter() - start})
             return completion
         try:
-            response = self._client(role).chat.completions.create(**request)
+            response = self._client(role).chat.completions.create(**(wire_request() if wire_request else request))
         except BadRequestError as error:
             if audit is not None:
                 audit.append({**event, "status_code": error.status_code, "seconds": perf_counter() - start})

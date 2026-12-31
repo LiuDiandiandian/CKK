@@ -14,7 +14,7 @@ from ckk.verifier import CITATION, Entailment, verify_response
 
 from benchmarks.baselines.doc_rag import DocumentRAG
 
-from .common import dataset, initialize, run_group
+from .common import dataset, initialize, reuse_trace, run_group
 
 
 @dataclass(frozen=True)
@@ -177,8 +177,8 @@ def evaluate_answer(client, case, answer, kernel):
     }
 
 
-def run():
-    client, kernel, run_id = initialize()
+def run(session=None):
+    client, kernel, run_id = session or initialize()
     cases = dataset("bench_clinical_cdss.jsonl")
     noise = [KnowledgeEntry.model_validate_json(canonical(row["entry"]))
              for row in dataset("controlled_noise.jsonl")]
@@ -220,12 +220,13 @@ def run():
         if arm and arm.verifier:
             for retry in range(3):
                 decision = verify_response(
-                    draft.answer, bundle, rules, judge_batch=kernel.judge_entailment_batch, retry=retry,
+                    draft.answer, bundle, rules, judge_batch=kernel.judge_entailment_batch,
+                    warning_judge=kernel.judge_warning_coverage, retry=retry,
                 )
                 decisions.append(decision.model_dump(mode="json"))
                 action = decision.action
                 if decision.action == "PASS":
-                    final = draft.answer
+                    final = decision.safe_response or draft.answer
                     break
                 if decision.action in {"ABSTAIN", "ESCALATE_HUMAN"}:
                     final = decision.safe_response or ""
@@ -242,6 +243,8 @@ def run():
         }
 
     for group in GROUPS:
+        if reuse_trace("exp2", group, cases) is not None:
+            continue
         if group in {"B2_Naive_Vector_RAG", "B3_Hybrid_Doc_RAG"}:
             baselines[group] = DocumentRAG(pool, client.embed, hybrid=group == "B3_Hybrid_Doc_RAG")
         run_group("exp2", group, cases, experimental, run_id)

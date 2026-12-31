@@ -79,6 +79,8 @@ class SourceAnchor(Model):
     span_end: Annotated[int, Field(ge=0)] | None
     verbatim_quote: str
     quote_sha256: Digest
+    modality: Literal["text", "table", "image_vlm", "page_vlm"] = "text"
+    image_sha256: Digest | None = None
 
 
 class SourceMetadata(Model):
