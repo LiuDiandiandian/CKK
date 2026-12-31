@@ -1,0 +1,373 @@
+{
+  "$defs": {
+    "ApplicabilityScope": {
+      "additionalProperties": false,
+      "properties": {
+        "specialty": {
+          "default": "obstetrics",
+          "minLength": 1,
+          "title": "Specialty",
+          "type": "string"
+        },
+        "gestational_weeks_min": {
+          "anyOf": [
+            {
+              "maximum": 45,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Gestational Weeks Min"
+        },
+        "gestational_weeks_max": {
+          "anyOf": [
+            {
+              "maximum": 45,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Gestational Weeks Max"
+        },
+        "stages": {
+          "items": {
+            "$ref": "#/$defs/PregnancyStage"
+          },
+          "minItems": 1,
+          "title": "Stages",
+          "type": "array"
+        },
+        "target_population": {
+          "minLength": 1,
+          "title": "Target Population",
+          "type": "string"
+        },
+        "exclusion_conditions": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Exclusion Conditions",
+          "type": "array"
+        }
+      },
+      "required": [
+        "gestational_weeks_min",
+        "gestational_weeks_max",
+        "stages",
+        "target_population",
+        "exclusion_conditions"
+      ],
+      "title": "ApplicabilityScope",
+      "type": "object"
+    },
+    "EntryStatus": {
+      "enum": [
+        "draft",
+        "auto_validated",
+        "first_reviewed",
+        "dual_reviewed",
+        "published",
+        "rejected",
+        "deprecated"
+      ],
+      "title": "EntryStatus",
+      "type": "string"
+    },
+    "GovernanceRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "extractor_version": {
+          "minLength": 1,
+          "title": "Extractor Version",
+          "type": "string"
+        },
+        "reviews": {
+          "items": {
+            "$ref": "#/$defs/ReviewSignature"
+          },
+          "title": "Reviews",
+          "type": "array"
+        }
+      },
+      "required": [
+        "extractor_version",
+        "reviews"
+      ],
+      "title": "GovernanceRecord",
+      "type": "object"
+    },
+    "PathwayNode": {
+      "additionalProperties": false,
+      "properties": {
+        "node_id": {
+          "minLength": 1,
+          "title": "Node Id",
+          "type": "string"
+        },
+        "title": {
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "node_type": {
+          "enum": [
+            "start",
+            "decision",
+            "action",
+            "monitor_wait",
+            "escalate",
+            "terminal"
+          ],
+          "title": "Node Type",
+          "type": "string"
+        },
+        "entry_ids": {
+          "items": {
+            "pattern": "^CKP-[A-Z0-9]+-[A-Z0-9]+-[0-9]{4}$",
+            "type": "string"
+          },
+          "title": "Entry Ids",
+          "type": "array"
+        },
+        "rule_id": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Rule Id"
+        },
+        "time_window_min": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Time Window Min"
+        },
+        "required_checks": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Required Checks",
+          "type": "array"
+        }
+      },
+      "required": [
+        "node_id",
+        "title",
+        "node_type",
+        "entry_ids",
+        "rule_id",
+        "time_window_min",
+        "required_checks"
+      ],
+      "title": "PathwayNode",
+      "type": "object"
+    },
+    "PathwayTransition": {
+      "additionalProperties": false,
+      "properties": {
+        "from_node_id": {
+          "minLength": 1,
+          "title": "From Node Id",
+          "type": "string"
+        },
+        "to_node_id": {
+          "minLength": 1,
+          "title": "To Node Id",
+          "type": "string"
+        },
+        "condition_logic": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Condition Logic"
+        },
+        "priority": {
+          "title": "Priority",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "from_node_id",
+        "to_node_id",
+        "condition_logic",
+        "priority"
+      ],
+      "title": "PathwayTransition",
+      "type": "object"
+    },
+    "PregnancyStage": {
+      "enum": [
+        "preconception",
+        "trimester_1",
+        "trimester_2",
+        "trimester_3",
+        "intrapartum",
+        "postpartum",
+        "all_pregnancy"
+      ],
+      "title": "PregnancyStage",
+      "type": "string"
+    },
+    "ReviewSignature": {
+      "additionalProperties": false,
+      "properties": {
+        "reviewer_id": {
+          "minLength": 1,
+          "title": "Reviewer Id",
+          "type": "string"
+        },
+        "role": {
+          "minLength": 1,
+          "title": "Role",
+          "type": "string"
+        },
+        "decision": {
+          "minLength": 1,
+          "title": "Decision",
+          "type": "string"
+        },
+        "modified_fields": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Modified Fields",
+          "type": "array"
+        },
+        "review_duration_sec": {
+          "minimum": 0,
+          "title": "Review Duration Sec",
+          "type": "integer"
+        },
+        "timestamp": {
+          "format": "date-time",
+          "title": "Timestamp",
+          "type": "string"
+        },
+        "review_comment": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Review Comment"
+        },
+        "reviewed_content_sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reviewed Content Sha256"
+        }
+      },
+      "required": [
+        "reviewer_id",
+        "role",
+        "decision",
+        "modified_fields",
+        "review_duration_sec",
+        "timestamp"
+      ],
+      "title": "ReviewSignature",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "pathway_id": {
+      "minLength": 1,
+      "title": "Pathway Id",
+      "type": "string"
+    },
+    "pack_id": {
+      "minLength": 1,
+      "title": "Pack Id",
+      "type": "string"
+    },
+    "version": {
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-[0-9A-Za-z-]+(\\.[0-9A-Za-z-]+)*)?(\\+[0-9A-Za-z-]+(\\.[0-9A-Za-z-]+)*)?$",
+      "title": "Version",
+      "type": "string"
+    },
+    "title": {
+      "minLength": 1,
+      "title": "Title",
+      "type": "string"
+    },
+    "applicability": {
+      "$ref": "#/$defs/ApplicabilityScope"
+    },
+    "status": {
+      "$ref": "#/$defs/EntryStatus"
+    },
+    "start_node_id": {
+      "minLength": 1,
+      "title": "Start Node Id",
+      "type": "string"
+    },
+    "nodes": {
+      "items": {
+        "$ref": "#/$defs/PathwayNode"
+      },
+      "title": "Nodes",
+      "type": "array"
+    },
+    "transitions": {
+      "items": {
+        "$ref": "#/$defs/PathwayTransition"
+      },
+      "title": "Transitions",
+      "type": "array"
+    },
+    "governance": {
+      "$ref": "#/$defs/GovernanceRecord"
+    }
+  },
+  "required": [
+    "pathway_id",
+    "pack_id",
+    "version",
+    "title",
+    "applicability",
+    "status",
+    "start_node_id",
+    "nodes",
+    "transitions",
+    "governance"
+  ],
+  "title": "ClinicalPathway",
+  "type": "object"
+}

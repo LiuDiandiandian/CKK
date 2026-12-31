@@ -8,7 +8,7 @@ from pathlib import Path
 
 import yaml
 
-from .models import EntryStatus, KnowledgeEntry, PackManifest
+from .models import ClinicalPathway, EntryStatus, KnowledgeEntry, PackManifest
 
 
 def canonical(value) -> str:
@@ -36,26 +36,32 @@ def read_data(path: Path):
 
 def content_hash(directory: Path) -> str:
     material = {}
-    for folder in ("entries", "rules"):
+    for folder in ("entries", "rules", "pathways"):
         for path in sorted((directory / folder).rglob("*")):
             if path.is_file() and path.suffix in {".jsonl", ".json", ".yaml", ".yml"}:
                 material[path.relative_to(directory).as_posix()] = read_data(path)
     return hashlib.sha256(canonical(material).encode("utf-8")).hexdigest()
 
 
+def entry_files(directory: Path) -> list[Path]:
+    return sorted(path for path in (directory / "entries").glob("*.jsonl")
+                  if path.name != "concepts_relations.jsonl")
+
+
 def raw_entries(directory: Path) -> list:
-    records = []
-    for path in sorted((directory / "entries").glob("*.jsonl")):
-        if path.name != "concepts_relations.jsonl":
-            records.extend(read_data(path))
-    return records
+    return [record for path in entry_files(directory) for record in read_data(path)]
+
+
+def pathway_files(directory: Path) -> list[Path]:
+    return sorted(path for path in (directory / "pathways").rglob("*")
+                  if path.is_file() and path.suffix in {".json", ".yaml", ".yml"})
 
 
 def read_optional(path: Path, default):
     return read_data(path) if path.is_file() else default
 
 
-def eligible_status(entry: KnowledgeEntry, *, research: bool = False) -> bool:
+def eligible_status(entry: KnowledgeEntry | ClinicalPathway, *, research: bool = False) -> bool:
     return entry.status == EntryStatus.PUBLISHED or (
         research and entry.status == EntryStatus.AUTO_VALIDATED
     )
@@ -68,6 +74,7 @@ class Pack:
     entries: tuple[KnowledgeEntry, ...]
     rules: tuple[dict, ...]
     conflicts: dict[str, str]
+    pathways: tuple[ClinicalPathway, ...] = ()
 
 
 def load_pack(directory: Path, *, verify_hash: bool = True) -> Pack:
@@ -77,7 +84,9 @@ def load_pack(directory: Path, *, verify_hash: bool = True) -> Pack:
     entries = tuple(KnowledgeEntry.model_validate_json(canonical(row)) for row in raw_entries(directory))
     rules = read_optional(directory / "rules/triggers_redflags.json", [])
     conflicts = read_optional(directory / "entries/conflicts_resolution.yaml", {})
-    return Pack(directory, manifest, entries, tuple(rules), conflicts)
+    pathways = tuple(ClinicalPathway.model_validate_json(canonical(read_data(path)))
+                     for path in pathway_files(directory))
+    return Pack(directory, manifest, entries, tuple(rules), conflicts, pathways)
 
 
 def diff_packs(before: Pack, after: Pack) -> dict:

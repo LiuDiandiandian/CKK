@@ -127,7 +127,7 @@ def test_mcp_tools(record, write_pack):
     }
 
     async def run():
-        assert {tool.name for tool in await server.list_tools()} == set(calls)
+        assert {tool.name for tool in await server.list_tools()} == set(calls) | {"ckk_step_pathway"}
         for name, args in calls.items():
             result = await server.call_tool(name, args)
             assert result

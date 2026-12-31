@@ -456,6 +456,31 @@
           "format": "date-time",
           "title": "Timestamp",
           "type": "string"
+        },
+        "review_comment": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Review Comment"
+        },
+        "reviewed_content_sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reviewed Content Sha256"
         }
       },
       "required": [

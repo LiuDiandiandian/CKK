@@ -8,7 +8,7 @@ from typing import Literal
 
 from pydantic import Field
 
-from .models import EntryId, KnowledgeEntry, Model, Scalar
+from .models import ApplicabilityScope, EntryId, KnowledgeEntry, Model, Scalar
 from .pack_loader import eligible_status
 from .terminology import Terminology, atc_match, normalize_unit
 
@@ -127,7 +127,10 @@ def evaluate(expression, data: dict):
 
 
 def applies(entry: KnowledgeEntry, context: dict) -> bool:
-    scope = entry.applicability
+    return applies_scope(entry.applicability, context)
+
+
+def applies_scope(scope: ApplicabilityScope, context: dict) -> bool:
     if scope.specialty != context.get("specialty", "obstetrics"):
         return False
     week = context.get("gestational_weeks")
@@ -143,6 +146,8 @@ def applies(entry: KnowledgeEntry, context: dict) -> bool:
             return False
     excluded = set(scope.exclusion_conditions)
     conditions = context.get("conditions") or []
+    if isinstance(conditions, str):
+        conditions = [item.strip() for item in conditions.split(",")]
     return not excluded.intersection(conditions)
 
 

@@ -1,4 +1,4 @@
-"""The production MCP service and in-process SDK for the six CKK tools."""
+"""The production MCP service and in-process SDK for the seven CKK tools."""
 
 import os
 from pathlib import Path
@@ -8,6 +8,7 @@ from mcp.server.fastmcp import FastMCP
 from .dual_layer import assemble
 from .models import Audience, Model, Scalar
 from .pack_loader import canonical, eligible_status, load_pack
+from .pathway_engine import PathwayEngine
 from .retriever import EvidenceBundle, RetrievedEvidence, Retriever, permitted
 from .rule_engine import ClinicalRule, RuleEngine, RuleEvalResult
 from .terminology import Terminology
@@ -44,6 +45,7 @@ class Kernel:
         self.research = research
         self.client = client
         rules = []
+        pathways = {}
         conflicts = {}
         mappings = []
         for path in paths:
@@ -52,6 +54,10 @@ class Kernel:
                 raise ValueError(f"Invalid package {path}: {report.model_dump_json()}")
             pack = load_pack(path)
             self.packs.append(pack)
+            for pathway in pack.pathways:
+                if pathway.pathway_id in pathways:
+                    raise ValueError(f"Duplicate loaded pathway {pathway.pathway_id}")
+                pathways[pathway.pathway_id] = pathway
             for entry in pack.entries:
                 if entry.entry_id in self.entries:
                     raise ValueError(f"Duplicate loaded entry {entry.entry_id}")
@@ -65,6 +71,7 @@ class Kernel:
             if mapping.is_file():
                 mappings.append(mapping)
         self.rule_engine = RuleEngine(self.entries, tuple(rules), Terminology(mappings), self.eval_date, research)
+        self.pathway_engine = PathwayEngine(pathways, self.rule_engine)
         self.retriever = Retriever(
             list(self.entries.values()), conflicts, self.eval_date, client.embed if client else None, research
         )
@@ -209,12 +216,21 @@ class Kernel:
         return {"packs": [pack.manifest.model_dump(mode="json") for pack in self.packs],
                 "evaluation_date": self.eval_date.isoformat(), "research_mode": self.research}
 
+    def ckk_step_pathway(
+        self, pathway_id: str, current_node_id: str | None = None,
+        patient_metrics: dict[str, Scalar] | None = None, proposed_medications: list[str] | None = None,
+        completed_actions: list[str] | None = None,
+    ) -> dict:
+        return self.pathway_engine.step(
+            pathway_id, current_node_id, patient_metrics, proposed_medications, completed_actions
+        ).model_dump(mode="json")
+
 
 def make_server(kernel: Kernel) -> FastMCP:
     server = FastMCP("ClinicalKnowledgeKernel")
     for tool in (
         kernel.ckk_retrieve_evidence, kernel.ckk_evaluate_rules, kernel.ckk_get_dual_expression,
-        kernel.ckk_verify_response, kernel.ckk_trace_citation, kernel.ckk_kernel_info,
+        kernel.ckk_verify_response, kernel.ckk_trace_citation, kernel.ckk_kernel_info, kernel.ckk_step_pathway,
     ):
         server.tool()(tool)
     return server

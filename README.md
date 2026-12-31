@@ -47,3 +47,15 @@ foreach ($pack in @('obstetrics-hdp', 'obstetrics-gdm', 'obstetrics-pph-core')) 
 ## MCP 接入
 
 用 `ckk-mcp-server` 通过 stdio 启动。可通过 `CKK_PACK_PATHS` 传入包目录，多个目录使用系统的路径列表分隔符。SDK 可通过 `from ckk.mcp_server import Kernel` 在进程内调用。
+
+## 临床路径与人工审核
+
+每份路径定义放在知识包的 `pathways/` 下，使用 JSON 或 YAML。调用 `ckk_step_pathway` 时，`patient_metrics.elapsed_min` 是进入当前节点后经过的分钟数，`completed_actions` 填写已完成的核查项 ID。处置路径的生产发布需要两位人工专家签审。
+
+模板回填时，`modified_content` 使用 JSON 对象填写需要修改的字段，驳回时填写 `review_comment`。如果专家修改了内容，应重新导出，让下一位专家审核更新后的内容。一致性统计按审核者配对，只比较同一内容版本。
+
+```powershell
+ckk review export packs/<pack> --out review_sheet.csv --only-pending
+ckk review import packs/<pack> review_sheet.csv
+ckk review stats packs/<pack>
+```

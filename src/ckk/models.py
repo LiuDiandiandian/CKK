@@ -165,6 +165,8 @@ class ReviewSignature(Model):
     modified_fields: list[str]
     review_duration_sec: Annotated[int, Field(ge=0)]
     timestamp: datetime
+    review_comment: str | None = None
+    reviewed_content_sha256: Digest | None = None
 
 
 class GovernanceRecord(Model):
@@ -186,6 +188,36 @@ class KnowledgeEntry(Model):
     dual_expression: DualLayerExpression
     graph_relations: list[GraphTriple]
     conflict_group_id: str | None
+    governance: GovernanceRecord
+
+
+class PathwayNode(Model):
+    node_id: Nonempty
+    title: Nonempty
+    node_type: Literal["start", "decision", "action", "monitor_wait", "escalate", "terminal"]
+    entry_ids: list[EntryId]
+    rule_id: Nonempty | None
+    time_window_min: Annotated[int, Field(gt=0)] | None
+    required_checks: list[Nonempty]
+
+
+class PathwayTransition(Model):
+    from_node_id: Nonempty
+    to_node_id: Nonempty
+    condition_logic: dict | None
+    priority: int
+
+
+class ClinicalPathway(Model):
+    pathway_id: Nonempty
+    pack_id: Nonempty
+    version: SemVer
+    title: Nonempty
+    applicability: ApplicabilityScope
+    status: EntryStatus
+    start_node_id: Nonempty
+    nodes: list[PathwayNode]
+    transitions: list[PathwayTransition]
     governance: GovernanceRecord
 
 
@@ -221,6 +253,6 @@ class ValidationReport(Model):
 
 def export_schemas(directory: Path) -> None:
     directory.mkdir(parents=True, exist_ok=True)
-    for name, model in (("manifest", PackManifest), ("entry", KnowledgeEntry)):
+    for name, model in (("manifest", PackManifest), ("entry", KnowledgeEntry), ("pathway", ClinicalPathway)):
         schema = json.dumps(model.model_json_schema(), ensure_ascii=False, indent=2)
         (directory / f"{name}.schema.json").write_text(schema + "\n", encoding="utf-8")

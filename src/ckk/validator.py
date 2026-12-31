@@ -9,14 +9,16 @@ from pathlib import Path
 import os
 
 from dotenv import load_dotenv
+import networkx as nx
 from pydantic import ValidationError
 from pyshacl import validate as shacl_validate
 from rdflib import Graph, Namespace, RDF
 import yaml
 
 from .graph_store import CKK, rdf_graph
-from .models import KnowledgeEntry, PackManifest, ValidationIssue, ValidationReport
-from .pack_loader import canonical, content_hash, eligible_status, raw_entries, read_data, read_optional
+from .governance import approved_reviewers, requires_dual_review
+from .models import ClinicalPathway, KnowledgeEntry, PackManifest, ValidationIssue, ValidationReport
+from .pack_loader import canonical, content_hash, eligible_status, pathway_files, raw_entries, read_data, read_optional
 from .rule_engine import ClinicalRule, validate_logic
 from .terminology import CLINICAL_METRIC_SPECS, normalize_unit
 
@@ -37,12 +39,7 @@ def issue(code: str, message: str, *entries: KnowledgeEntry, path: str | None = 
 
 def _check_invariants(entry: KnowledgeEntry, report: ValidationReport) -> None:
     logic, expression = entry.structured_logic, entry.dual_expression.patient_layer
-    approved = {review.reviewer_id.strip() for review in entry.governance.reviews
-                if review.decision == "approved" and review.role != "machine_reviewer"
-                and review.reviewer_id.strip()}
-    high_risk = (logic.is_red_flag or logic.contraindications
-                 or any(action.action_type == "medicate" for action in logic.recommended_actions))
-    if entry.status == "published" and high_risk and len(approved) < 2:
+    if entry.status == "published" and requires_dual_review(entry) and len(approved_reviewers(entry)) < 2:
         report.errors.append(issue("ERR_DUAL_REVIEW_REQUIRED", "高风险发布条目须有两名人工审核者批准。", entry))
     if (
         logic.is_red_flag and not any(text.strip() for text in expression.red_flag_prompts)
@@ -182,6 +179,69 @@ def validate_entries(records: list, *, conflicts: dict | None = None,
     return report
 
 
+def _validate_pathways(directory, pack_id, entries, rules, report):
+    seen = set()
+    for path in pathway_files(directory):
+        relative = path.relative_to(directory).as_posix()
+
+        def error(code, message):
+            report.errors.append(issue(code, message, path=relative))
+
+        try:
+            pathway = ClinicalPathway.model_validate_json(canonical(read_data(path)))
+        except (OSError, TypeError, ValueError, yaml.YAMLError) as exc:
+            error("ERR_PATHWAY_SCHEMA", str(exc))
+            continue
+        if pathway.pathway_id in seen or pathway.pack_id != pack_id:
+            error("ERR_PATHWAY_ID", f"路径标识重复或所属包不符：{pathway.pathway_id}")
+        seen.add(pathway.pathway_id)
+        published = pathway.status == "published"
+        if published and len(approved_reviewers(pathway)) < 2:
+            error("ERR_PATHWAY_DUAL_REVIEW_REQUIRED", f"发布路径须有两名独立人工审核者批准：{pathway.pathway_id}")
+        nodes = {node.node_id: node for node in pathway.nodes}
+        if len(nodes) != len(pathway.nodes) or pathway.start_node_id not in nodes:
+            error("ERR_PATHWAY_NODE", "节点标识须唯一，且起始节点须存在。")
+        scope = pathway.applicability
+        if (scope.gestational_weeks_min is not None and scope.gestational_weeks_max is not None
+                and scope.gestational_weeks_min > scope.gestational_weeks_max):
+            error("ERR_PATHWAY_SCOPE", "路径适用孕周下界大于上界。")
+        graph = nx.DiGraph()
+        graph.add_nodes_from(nodes)
+        for edge in pathway.transitions:
+            if edge.from_node_id not in nodes or edge.to_node_id not in nodes:
+                error("ERR_PATHWAY_TRANSITION", f"悬空转移：{edge.from_node_id} → {edge.to_node_id}")
+                continue
+            if nodes[edge.from_node_id].node_type == "terminal":
+                error("ERR_PATHWAY_TRANSITION", f"终端节点存在出边：{edge.from_node_id}")
+            try:
+                validate_logic(edge.condition_logic)
+            except ValueError as exc:
+                error("ERR_PATHWAY_TRANSITION", str(exc))
+            graph.add_edge(edge.from_node_id, edge.to_node_id)
+        if pathway.start_node_id in nodes:
+            reachable = nx.descendants(graph, pathway.start_node_id) | {pathway.start_node_id}
+            ends = [node_id for node_id, node in nodes.items() if node.node_type in {"terminal", "escalate"}]
+            exits = set(ends).union(*(nx.ancestors(graph, end) for end in ends))
+            for node_id in sorted(set(nodes) - set(ends)):
+                if node_id not in reachable:
+                    error("ERR_PATHWAY_UNREACHABLE", f"节点不可达：{node_id}")
+                elif node_id not in exits:
+                    error("ERR_PATHWAY_NO_EXIT", f"节点无法到达终端或升级节点：{node_id}")
+        for node in nodes.values():
+            ids = list(node.entry_ids)
+            if node.rule_id:
+                if node.rule_id not in rules:
+                    error("ERR_PATHWAY_REFERENCE", f"节点 {node.node_id} 引用了无效规则：{node.rule_id}")
+                else:
+                    ids.append(rules[node.rule_id].entry_id)
+            for entry_id in dict.fromkeys(ids):
+                entry = entries.get(entry_id)
+                if (entry is None or entry.knowledge_level not in AUTHORITY
+                        or entry.status in {"rejected", "deprecated"}
+                        or (published and (entry.status != "published" or not approved_reviewers(entry)))):
+                    error("ERR_PATHWAY_REFERENCE", f"节点 {node.node_id} 引用了不存在或状态无效的权威条目：{entry_id}")
+
+
 def validate_pack(directory: Path, *, strict: bool = False, research: bool = False,
                   verify_hash: bool = True) -> ValidationReport:
     try:
@@ -211,6 +271,7 @@ def validate_pack(directory: Path, *, strict: bool = False, research: bool = Fal
         report.errors.append(issue("ERR_ENTRY_COUNTS", "清单中的分层计数与内容不符。"))
     rule_links = set()
     rule_ids = set()
+    valid_rules = {}
     for record in rules:
         try:
             rule = ClinicalRule.model_validate_json(canonical(record))
@@ -223,6 +284,7 @@ def validate_pack(directory: Path, *, strict: bool = False, research: bool = Fal
                 raise ValueError(f"规则未与条目双向绑定: {rule.rule_id}")
             if entry.structured_logic.is_red_flag and not rule.escalation.strip():
                 raise ValueError(f"红旗规则未声明升级处置: {rule.rule_id}")
+            valid_rules[rule.rule_id] = rule
             rule_links.add((rule.entry_id, rule.rule_id))
         except (ValueError, TypeError) as error:
             report.errors.append(issue("ERR_RULE", str(error)))
@@ -230,4 +292,5 @@ def validate_pack(directory: Path, *, strict: bool = False, research: bool = Fal
         rule_id = entry.structured_logic.deterministic_rule_id
         if rule_id and (entry.entry_id, rule_id) not in rule_links:
             report.errors.append(issue("ERR_RULE", f"缺少规则定义: {rule_id}", entry))
+    _validate_pathways(directory, manifest.pack_id, entries, valid_rules, report)
     return report

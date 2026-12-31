@@ -11,13 +11,15 @@ import yaml
 from .models import export_schemas
 
 app = typer.Typer(no_args_is_help=True, pretty_exceptions_show_locals=False)
+review_app = typer.Typer(no_args_is_help=True)
+app.add_typer(review_app, name="review", help="Export, import and summarize human reviews.")
 
 
 @app.command()
 def init(pack_dir: Path):
     """Initialize a knowledge package directory."""
     pack_dir.mkdir()
-    for name in ("entries", "rules", "sources", "schema", "terminology", "tests"):
+    for name in ("entries", "rules", "pathways", "sources", "schema", "terminology", "tests"):
         (pack_dir / name).mkdir()
     from .pack_loader import content_hash
 
@@ -166,3 +168,39 @@ def probe():
         typer.echo(f"预检失败。请核对 .env 中的模型配置和配额。{type(error).__name__}: {error}", err=True)
         raise typer.Exit(1) from None
     typer.echo(json.dumps(result, ensure_ascii=False, indent=2))
+
+
+@review_app.command("export")
+def review_export(pack_dir: Path, output: Path = typer.Option(..., "--out"), only_pending: bool = False):
+    """Export entry and pathway review rows."""
+    from .review_workflow import export_review_sheet
+
+    try:
+        count = export_review_sheet(pack_dir, output, only_pending=only_pending)
+    except (OSError, ValueError, yaml.YAMLError) as error:
+        raise typer.BadParameter(str(error)) from None
+    typer.echo(json.dumps({"exported": count, "output": str(output)}, ensure_ascii=False))
+
+
+@review_app.command("import")
+def review_import(pack_dir: Path, review_sheet: Path):
+    """Import human signatures and validate the updated package before publication."""
+    from .review_workflow import import_review_sheet
+
+    try:
+        count = import_review_sheet(pack_dir, review_sheet)
+    except (OSError, ValueError, yaml.YAMLError) as error:
+        raise typer.BadParameter(str(error)) from None
+    typer.echo(json.dumps({"imported": count}, ensure_ascii=False))
+
+
+@review_app.command("stats")
+def review_stats(pack_dir: Path):
+    """Report human review rates, timing and paired agreement."""
+    from .review_workflow import review_statistics
+
+    try:
+        report = review_statistics(pack_dir)
+    except (OSError, ValueError, yaml.YAMLError) as error:
+        raise typer.BadParameter(str(error)) from None
+    typer.echo(json.dumps(report, ensure_ascii=False, indent=2))
