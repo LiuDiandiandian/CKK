@@ -4,6 +4,7 @@ import pytest
 
 from benchmarks.runners.run_exp3_patient_dual import readability
 from ckk.dual_layer import patient_display, unexplained_jargon
+from ckk.mcp_server import Kernel, WarningCoverage
 from ckk.models import KnowledgeEntry
 from ckk.pack_loader import canonical
 from ckk.retriever import Retriever
@@ -63,6 +64,30 @@ def test_semantic_warning_judge_can_supply_coverage(record):
     result = verify_response(draft, evidence_for(record), audience="patient",
                              judge=lambda claim, entries: "ENTAILED", warning_judge=judge)
     assert result.passed
+
+
+def test_batch_judge_retries_then_splits_in_order():
+    import json
+
+    class Judge:
+        calls = []
+
+        def structured(self, messages, schema, *, role):
+            assert role == "judge"
+            requirements = json.loads(messages[1]["content"])["requirements"]
+            self.calls.append((len(requirements), len(messages)))
+            results = [requirements[0]["text"] == "present"] if len(requirements) == 1 else []
+            assert schema is WarningCoverage
+            return schema(covered=results), None
+
+    judge = Judge()
+    kernel = Kernel([])
+    kernel.client = judge
+    result = kernel.judge_warning_coverage(
+        "test", [WarningRequirement("red_flag", "present"), WarningRequirement("red_flag", "absent")]
+    )
+    assert result == [True, False]
+    assert judge.calls == [(2, 2), (2, 3), (1, 2), (1, 2)]
 
 
 def test_soft_unsupported_sentence_is_removed_after_retries(record):

@@ -59,7 +59,28 @@ def initialize():
     if path.is_file():
         prior = read_data(path)
         if prior["run_id"] != run_id:
-            raise SystemExit("results 的数据、模型或代码指纹已变化。请先归档既有结果以免混用。")
+            changed = {
+                name for name in metadata["code"].keys() | prior["code"].keys()
+                if metadata["code"].get(name) != prior["code"].get(name)
+            }
+            retry_files = {"src/ckk/mcp_server.py", "benchmarks/runners/common.py"}
+            recovery = prior.get("judge_output_recovery")
+            same_inputs = all(prior.get(name) == value for name, value in metadata.items() if name != "code")
+            authorized = (
+                recovery["updated_code"] == metadata["code"] if recovery else
+                os.environ.get("CKK_RESUME_JUDGE_RETRY") == "1"
+            )
+            if not (same_inputs and changed and changed <= retry_files and authorized):
+                raise SystemExit("results 的数据、模型或代码指纹已变化。请先归档既有结果以免混用。")
+            if recovery is None:
+                prior["judge_output_recovery"] = {
+                    "reason": "Retry incomplete judge batches and split only if a second judgment is incomplete",
+                    "updated_code": metadata["code"],
+                    "original_request_preserved": True,
+                    "recorded_at": datetime.now(timezone.utc).isoformat(),
+                }
+                atomic_write(path, canonical(prior) + "\n")
+            run_id = prior["run_id"]
     else:
         atomic_write(path, canonical({
             **metadata, "run_id": run_id, "started_at": datetime.now(timezone.utc).isoformat(),
