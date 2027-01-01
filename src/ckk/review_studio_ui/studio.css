@@ -1,0 +1,95 @@
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+:root {
+  color-scheme: light;
+  --ink: #182a2a;
+  --muted: #5e706f;
+  --line: #dbe4e2;
+  --accent: #15604f;
+  --soft: #e9f4ef;
+  --base: #f3f6f5;
+}
+body { margin: 0; color: var(--ink); background: var(--base); font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif; font-size: 14px; line-height: 1.55 }
+.app-header { display: flex; align-items: center; justify-content: space-between; min-height: 63px; background: #163a35; color: #fff; padding: 10px clamp(15px, 3vw, 44px) }
+.brand { text-decoration: none; color: inherit; display: flex; align-items: center; gap: 9px; font-size: 17px; font-weight: 680 }
+.brand span:last-child { font-weight: 500; color: #d8ebe6; margin-left: 6px }
+.brand-mark { display: grid; place-items: center; width: 30px; height: 30px; border: 1px solid #79b9a8; border-radius: 7px; color: #a9dfcf; font-family: Georgia, serif }
+.session { color: #d5ebe4; font-size: 13px }
+.workspace { max-width: 1800px; margin: auto; padding: 24px clamp(14px, 2.2vw, 36px) 36px }
+.project { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 2px 0 20px }
+h1, h2, h3, p { margin: 0 }
+h1 { font-size: clamp(20px, 2.5vw, 30px); font-weight: 690 }
+h2 { font-size: 15px }
+h3 { font-size: 14px }
+.project p { margin-top: 4px; color: var(--muted); font-size: 13px }
+.layout { display: grid; grid-template-columns: minmax(175px, .56fr) minmax(310px, 1.65fr) minmax(295px, 1.15fr); align-items: start; gap: 14px }
+.queue, .document, .review, .empty, .login { min-width: 0; background: #fff; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; box-shadow: 0 2px 7px #243f3a09 }
+.panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; border-bottom: 1px solid var(--line); padding: 13px 15px; min-height: 48px }
+.count { border-radius: 10px; background: var(--soft); color: var(--accent); padding: 0 7px; font-size: 12px }
+.queue { min-height: 270px }
+.queue ul { margin: 0; padding: 0 8px 8px; list-style: none; max-height: 69vh; overflow: auto }
+.queue li { margin-top: 4px }
+.queue li button { display: block; text-align: left; width: 100%; border: 1px solid transparent; border-radius: 6px; padding: 8px 9px; background: #fff }
+.queue li button:hover { background: #f4f8f7 }
+.queue li button[aria-current="true"] { background: var(--soft); border-color: #badacb; color: #164e40 }
+.queue li strong, .queue li small { display: block }
+.queue li strong { font-size: 12.5px; line-height: 1.5; font-weight: 650 }
+.queue li small { color: var(--muted); margin-top: 3px; font-size: 10.5px; overflow-wrap: anywhere }
+input, button, textarea, select { font: inherit; color: inherit }
+input, select, textarea { background: #fff; border: 1px solid #bacdc8; border-radius: 6px; padding: 7px 9px; max-width: 100% }
+input:focus, select:focus, textarea:focus, button:focus-visible { outline: 2px solid #298471; outline-offset: 2px }
+#filter { width: calc(100% - 24px); margin: 0 12px 8px; font-size: 12px }
+.filter-label { display: block; margin: 10px 12px 3px; color: var(--muted); font-size: 11px }
+button { border: 1px solid #c5d4d0; padding: 6px 11px; background: #fbfdfc; border-radius: 6px; cursor: pointer }
+button:hover { border-color: #438879 }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; padding: 8px 14px }
+button:disabled { opacity: .5; cursor: default }
+.source-toolbar { padding: 9px 12px; display: flex; flex-wrap: wrap; gap: 7px; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line) }
+.source-toolbar select { flex: 1 1 145px; min-width: 0; font-size: 12px; text-overflow: ellipsis }
+.page-nav { display: flex; align-items: center; gap: 4px; white-space: nowrap; font-size: 12px }
+.page-nav button { padding: 3px 7px }
+#highlight-state, .asset-id, .asset-type, .muted { color: var(--muted); font-size: 12px; overflow-wrap: anywhere }
+.pdf-stage { min-height: 170px; max-height: 63vh; overflow: auto; background: #e6ecea; padding: 10px; text-align: center }
+.pdf-stage img { width: min(100%, 810px); display: block; margin: 0 auto; box-shadow: 0 2px 8px #243f3a35; background: white }
+#page-status { color: var(--muted); margin: 14px }
+.excerpt { padding: 11px 14px }
+#anchor-location { color: var(--muted); font-weight: 400; margin-left: 5px }
+blockquote { white-space: pre-wrap; overflow-wrap: anywhere; margin: 8px 0 0; padding-left: 11px; border-left: 3px solid #edbc59; font-size: 13px }
+.review-body { padding: 13px 15px 17px }
+#asset-title { font: 650 18px/1.48 "Microsoft YaHei", "PingFang SC", system-ui, sans-serif; margin: 4px 0 12px }
+.review details { border-top: 1px solid var(--line); padding: 9px 0; font-size: 13px }
+summary { cursor: pointer; font-weight: 650 }
+.review details p, .review details div { margin-top: 5px }
+pre { overflow: auto; background: #f1f6f4; padding: 8px; font-size: 11px }
+dl { margin: 5px 0 0 }
+dt { color: var(--muted); font-size: 12px; margin-top: 5px }
+dd { margin: 1px 0 4px; overflow-wrap: anywhere }
+.review form { padding-top: 12px; margin-top: 12px; border-top: 1px solid var(--line) }
+form label { display: block; margin: 9px 0 }
+form select, form textarea, form input { display: block; width: 100%; margin-top: 4px }
+textarea { resize: vertical }
+.form-heading { display: flex; align-items: center; justify-content: space-between }
+#timer { font-variant-numeric: tabular-nums; color: var(--accent) }
+.notification { margin-bottom: 12px; border-left: 3px solid var(--accent); padding: 8px 12px; background: #fff; overflow-wrap: anywhere }
+.notification.error, #login-error { color: #9a2f23; border-color: #9a2f23; white-space: pre-wrap }
+.empty { grid-column: span 2; min-height: 270px; padding: 48px 20px; text-align: center }
+.empty p { margin: 8px 0; color: var(--muted) }
+.login { max-width: 490px; margin: 65px auto; padding: 24px }
+.path-layer { display: grid; gap: 5px; grid-template-columns: repeat(auto-fit, minmax(106px, 1fr)) }
+.path-node { padding: 7px; border: 1px solid #c3d8d2; border-radius: 6px; background: #f0f8f5; text-align: center; overflow-wrap: anywhere }
+.path-node[data-kind="escalate"] { background: #fff4e2; border-color: #edc37d }
+.path-edge { font-size: 12px; padding: 4px 6px; overflow-wrap: anywhere }
+.path-edge code { color: var(--muted); font-size: 10px }
+@media (max-width: 990px) {
+  .layout { grid-template-columns: 155px minmax(0, 1fr) }
+  .queue { grid-row: span 2 }
+  .review, .empty { grid-column: 2 }
+}
+@media (max-width: 600px) {
+  .layout { grid-template-columns: minmax(0, 1fr) }
+  .queue, .review, .empty { grid-column: 1; grid-row: auto }
+  .queue { min-height: auto }
+  .queue ul { max-height: 182px }
+  .app-header, .workspace { padding-left: 12px; padding-right: 12px }
+  .login { margin: 28px 12px }
+}

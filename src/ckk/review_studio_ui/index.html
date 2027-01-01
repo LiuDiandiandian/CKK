@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>CKK 专家审核台</title>
+  <link rel="stylesheet" href="/ui/studio.css">
+  <script src="/ui/studio.js" defer></script>
+</head>
+<body>
+  <header class="app-header">
+    <a class="brand" href="/" aria-label="CKK 专家审核台首页"><span class="brand-mark">C</span> CKK <span>专家审核台</span></a>
+    <span id="session" class="session" aria-live="polite">连接中</span>
+  </header>
+  <main>
+    <section id="login" class="login" hidden>
+      <h1>打开审阅队列</h1>
+      <form id="login-form">
+        <label>专家审核令牌 <input id="token" type="password" required autocomplete="current-password"></label>
+        <button type="submit" class="primary">进入审核台</button>
+      </form>
+      <p id="login-error" role="alert"></p>
+    </section>
+
+    <section id="workspace" class="workspace" hidden>
+      <div class="project">
+        <div><h1 id="pack"></h1><p id="description"></p></div>
+        <button id="logout" type="button" hidden>退出审核</button>
+      </div>
+      <p id="notification" class="notification" role="status" hidden></p>
+      <div class="layout">
+        <aside class="queue" aria-label="审阅队列">
+          <div class="panel-heading"><h2>待审核</h2><span id="queue-count" class="count">0</span></div>
+          <label class="filter-label" for="filter">筛选标题或编号</label>
+          <input id="filter" type="search" placeholder="搜索条目">
+          <ul id="queue"></ul>
+          <section id="dispute-area" hidden>
+            <div class="panel-heading"><h2>争议仲裁</h2></div>
+            <ul id="disputes"></ul>
+          </section>
+        </aside>
+
+        <article id="document" class="document" aria-labelledby="source-heading" hidden>
+          <div class="panel-heading"><h2 id="source-heading">来源原文</h2><span id="highlight-state"></span></div>
+          <div class="source-toolbar">
+            <select id="source-select" aria-label="选择来源"></select>
+            <div class="page-nav" id="page-nav" hidden>
+              <button id="previous-page" type="button" aria-label="上一页">‹</button>
+              <span id="page-count" aria-live="polite"></span>
+              <button id="next-page" type="button" aria-label="下一页">›</button>
+              <button id="anchor-page" type="button">回到锚点</button>
+            </div>
+          </div>
+          <div class="pdf-stage">
+            <img id="page-image" alt="PDF 来源页" hidden>
+            <p id="page-status" aria-live="polite"></p>
+          </div>
+          <details id="excerpt-area" class="excerpt" open>
+            <summary>锚点摘录 <span id="anchor-location"></span></summary>
+            <blockquote id="excerpt"></blockquote>
+          </details>
+        </article>
+
+        <article id="review" class="review" aria-labelledby="asset-title" hidden>
+          <div class="panel-heading"><h2>审阅条目</h2><span id="asset-id" class="asset-id"></span></div>
+          <div class="review-body">
+            <p id="asset-type" class="asset-type"></p>
+            <h2 id="asset-title"></h2>
+            <section id="entry-content" hidden>
+              <details open><summary>结构化条件与处置</summary><div id="logic"></div></details>
+              <details open><summary>临床表达</summary><p id="clinician-text"></p></details>
+              <details><summary>科普表达</summary><div id="patient-text"></div></details>
+            </section>
+            <section id="pathway-content" hidden>
+              <details open><summary>处置路径图</summary><div id="pathway-graph"></div></details>
+              <details><summary>Mermaid 定义</summary><pre id="mermaid-source"></pre></details>
+            </section>
+            <p id="readonly" class="muted" hidden>只读预览。配置专家账号后可在线回填。</p>
+            <form id="review-form" hidden>
+              <div class="form-heading"><h3>签审决定</h3><span id="timer" aria-label="审阅时长">00:00</span></div>
+              <label>决定
+                <select id="decision">
+                  <option value="approved">通过</option>
+                  <option value="modified">编辑后通过</option>
+                  <option value="rejected">驳回</option>
+                </select>
+              </label>
+              <label id="patch-label" hidden>修改内容（JSON）
+                <textarea id="patch" rows="6" spellcheck="false" placeholder='{"dual_expression":{"clinician_layer":"经专家核对的表述"}}'></textarea>
+              </label>
+              <label>审核意见 <textarea id="comment" rows="3"></textarea></label>
+              <button id="submit-review" class="primary" type="submit">提交审核</button>
+            </form>
+            <form id="arbitration-form" hidden>
+              <h3>记录仲裁</h3>
+              <div id="rejection-history"></div>
+              <label>仲裁决定
+                <select id="disposition"><option value="uphold_rejection">维持驳回</option><option value="reopen_review">重新送审</option></select>
+              </label>
+              <label>仲裁理由 <textarea id="reason" rows="3" required></textarea></label>
+              <button class="primary" type="submit">保存仲裁</button>
+            </form>
+          </div>
+        </article>
+        <div id="empty" class="empty"><h2>选择一条待审记录</h2><p>在左侧选中条目后，可以并排核对原文和候选内容。</p></div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

@@ -169,9 +169,20 @@ class ReviewSignature(Model):
     reviewed_content_sha256: Digest | None = None
 
 
+class ReviewArbitration(Model):
+    reviewer_id: Nonempty
+    role: Nonempty
+    decision: Literal["uphold_rejection", "reopen_review"]
+    reason: Nonempty
+    reviewed_content_sha256: Digest
+    after_review_count: Annotated[int, Field(ge=0)]
+    timestamp: datetime
+
+
 class GovernanceRecord(Model):
     extractor_version: Nonempty
     reviews: list[ReviewSignature]
+    arbitrations: list[ReviewArbitration] = Field(default_factory=list)
 
 
 class KnowledgeEntry(Model):

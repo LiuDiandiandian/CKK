@@ -11,8 +11,10 @@ from tempfile import mkdtemp
 
 import yaml
 
-from .governance import PASS_DECISIONS, Asset, approved_reviewers, asset_digest, is_machine_reviewer, requires_dual_review
-from .models import ClinicalPathway, EntryStatus, KnowledgeEntry, ReviewSignature
+from .governance import (
+    PASS_DECISIONS, Asset, approved_reviewers, asset_digest, is_machine_reviewer, requires_dual_review, review_cycle_start,
+)
+from .models import ClinicalPathway, EntryStatus, KnowledgeEntry, ReviewArbitration, ReviewSignature
 from .pack_loader import canonical, content_hash, entry_files, load_pack, pathway_files, raw_entries, read_data
 from .validator import validate_pack
 
@@ -128,6 +130,10 @@ def _sign(asset: Asset, row: dict[str, str]) -> Asset:
         raise ValueError(f"Invalid review decision: {decision}")
     if asset.status in {"rejected", "deprecated"}:
         raise ValueError("Rejected or deprecated assets cannot be signed in the current review cycle")
+    if "expected_cycle_start" in row and (
+        asset.status not in _PENDING or row["expected_cycle_start"] != str(review_cycle_start(asset))
+    ):
+        raise ValueError("The review cycle changed; reopen the review card")
     digest = asset_digest(asset)
     if row["asset_revision_sha256"] != digest:
         raise ValueError("Asset content changed since export; re-export before reviewing it")
@@ -169,7 +175,29 @@ def _sign(asset: Asset, row: dict[str, str]) -> Asset:
     return asset
 
 
-def _apply_rows(directory, rows):
+def _arbitrate(asset: Asset, row: dict[str, str]) -> Asset:
+    digest = asset_digest(asset)
+    if row["asset_revision_sha256"] != digest or asset.status != EntryStatus.REJECTED:
+        raise ValueError("Arbitration requires the current revision of a rejected asset")
+    if row["expected_review_count"] != str(len(asset.governance.reviews)):
+        raise ValueError("The review history changed; reopen the arbitration card")
+    if is_machine_reviewer(row["reviewer_role"]):
+        raise ValueError("Arbitration requires a human reviewer")
+    last = asset.governance.arbitrations[-1] if asset.governance.arbitrations else None
+    if last and last.after_review_count == len(asset.governance.reviews):
+        raise ValueError("An arbitration is already recorded for this review cycle")
+    asset.governance.arbitrations.append(ReviewArbitration(
+        reviewer_id=row["reviewer_id"], role=row["reviewer_role"],
+        decision=row["decision"], reason=row["review_comment"],
+        reviewed_content_sha256=digest, after_review_count=len(asset.governance.reviews),
+        timestamp=datetime.now(timezone.utc),
+    ))
+    if row["decision"] == "reopen_review":
+        asset.status = EntryStatus.DRAFT
+    return asset
+
+
+def _apply_rows(directory, rows, apply_decision):
     assets = {}
     files = {}
     for path in entry_files(directory):
@@ -190,7 +218,7 @@ def _apply_rows(directory, rows):
             raise ValueError(f"Unknown review asset: {key}")
         path, index, asset = assets[key]
         try:
-            asset = _sign(asset, row)
+            asset = apply_decision(asset, row)
         except ValueError as exc:
             raise ValueError(f"{key[0]} {key[1]}: {exc}") from exc
         assets[key] = path, index, asset
@@ -208,7 +236,18 @@ def _apply_rows(directory, rows):
 
 
 def import_review_sheet(directory: Path, sheet: Path) -> int:
-    rows = _signing_rows(sheet)
+    return apply_review_rows(directory, _signing_rows(sheet))
+
+
+def apply_review_rows(directory: Path, rows: list[dict[str, str]]) -> int:
+    return _apply_review_transaction(directory, rows, _sign)
+
+
+def record_arbitration(directory: Path, row: dict[str, str]) -> None:
+    _apply_review_transaction(directory, [row], _arbitrate)
+
+
+def _apply_review_transaction(directory: Path, rows, apply_decision) -> int:
     if not rows:
         return 0
     directory = directory.resolve(strict=True)
@@ -226,7 +265,7 @@ def import_review_sheet(directory: Path, sheet: Path) -> int:
         installed = False
         try:
             shutil.copytree(directory, staged)
-            _apply_rows(staged, rows)
+            _apply_rows(staged, rows, apply_decision)
             manifest_path = staged / "manifest.yaml"
             manifest = read_data(manifest_path)
             manifest["entry_counts_by_level"] = dict(Counter(entry["knowledge_level"] for entry in raw_entries(staged)))
@@ -262,7 +301,9 @@ def review_statistics(directory: Path) -> dict:
     duration = modified = editable = 0
     for asset in (*pack.entries, *pack.pathways):
         by_revision = defaultdict(dict)
-        for review in asset.governance.reviews:
+        cycle_starts = sorted({0, *(item.after_review_count for item in asset.governance.arbitrations
+                                    if item.decision == "reopen_review")})
+        for index, review in enumerate(asset.governance.reviews):
             reviewer = review.reviewer_id.strip().casefold()
             if (not reviewer or not review.role.strip() or is_machine_reviewer(review.role)
                     or review.decision not in PASS_DECISIONS | {"rejected"}):
@@ -276,7 +317,8 @@ def review_statistics(directory: Path) -> dict:
                 rejection_reasons[review.review_comment or "未记录原因"] += 1
             # For each revision, retain the first independent judgement per reviewer.
             if review.reviewed_content_sha256 is not None:
-                by_revision[review.reviewed_content_sha256].setdefault(reviewer, review.decision in PASS_DECISIONS)
+                cycle = max(start for start in cycle_starts if start <= index)
+                by_revision[(cycle, review.reviewed_content_sha256)].setdefault(reviewer, review.decision in PASS_DECISIONS)
         for reviewers in by_revision.values():
             for first, second in combinations(sorted(reviewers), 2):
                 pairs[(first, second)].append((reviewers[first], reviewers[second]))

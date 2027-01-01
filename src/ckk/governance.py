@@ -29,10 +29,15 @@ def asset_digest(asset: Asset) -> str:
     return hashlib.sha256(canonical(content).encode("utf-8")).hexdigest()
 
 
+def review_cycle_start(asset: Asset) -> int:
+    return max((event.after_review_count for event in asset.governance.arbitrations
+                if event.decision == "reopen_review"), default=0)
+
+
 def approved_reviewers(asset: Asset) -> set[str]:
     digest = asset_digest(asset)
     same_revision = {}
-    for review in asset.governance.reviews:
+    for review in asset.governance.reviews[review_cycle_start(asset):]:
         reviewer = review.reviewer_id.strip().casefold()
         if not reviewer or not review.role.strip() or is_machine_reviewer(review.role):
             continue

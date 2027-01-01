@@ -85,6 +85,33 @@ foreach ($pack in @('obstetrics-hdp', 'obstetrics-gdm', 'obstetrics-pph-core')) 
 
 普通条目经一位专家通过后发布。高风险条目和所有临床路径首轮通过后进入 `first_reviewed`，需要另一位专家独立批准同一内容版本才能发布。若首位专家修改了内容，先导入其审核，再重新导出供第二位专家审阅。
 
-### 模式 B：Web 专家审核台（尚未实现）
+### 模式 B：Web 专家审核台
 
-当前没有可启动的 Web 审核界面。来源文档双栏对照、路径图预览、网页计时和在线签审仍在规划中。现阶段使用上面的 CLI 流程进行人工审核。
+在项目根目录安装 Web 依赖并启动。传入知识包目录，服务在本机回环地址运行。不传 `--reviewers` 时可以只读预览。
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -e '.[web]'
+.\.venv\Scripts\ckk.exe review web packs/obstetrics-hdp --port 8765
+```
+
+打开 [http://127.0.0.1:8765/](http://127.0.0.1:8765/)。选择待审条目或路径，左侧查看 PDF 原文、页码、锚点摘录和定位高亮，右侧核对阈值、禁忌、临床层与科普层话术。路径卡片同时显示 Mermaid 流程图和各分支条件。原始 PDF 或图片存放于包内 `sources/documents/`，并通过条目的 `source.anchor.doc_file` 关联。只有 `draft`、`auto_validated` 以及未完成签审的条目和路径出现在待审队列。
+
+新 PDF 先使用 [文档解析命令](#模型配置和实验) 提取锚点，再用抽取器生成带有来源锚点的候选条目并写入草稿知识包。严格校验通过后，传入草稿包目录。下面是本工作区 BMI PDF 的本地预览命令。
+
+```powershell
+.\.venv\Scripts\ckk.exe review web .cache/review_studio/obstetrics-bmi
+```
+
+需要写入签审时，由管理员为每位实际参与的专家创建一条账号配置。为每人单独生成令牌，例如执行 `python -c "import secrets; print(secrets.token_urlsafe(32))"`。将 UTF‑8 JSON 文件保存在 `.cache/` 或其他受控目录。
+
+```json
+[
+  {"reviewer_id": "实际专家编号", "role": "obstetrician", "token": "替换成专家专用的随机令牌", "arbitrator": false}
+]
+```
+
+```powershell
+.\.venv\Scripts\ckk.exe review web .cache/review_studio/obstetrics-bmi --reviewers .cache/reviewers.json
+```
+
+专家输入自己的令牌后，可选择通过、修改后通过或驳回。修改时输入 JSON 对象，驳回时填写原因。服务器以打开审核卡片到提交的时间记录耗时，然后刷新清单哈希并执行严格校验。双签资产首轮通过后留在第二位专家的待审队列，第二位专家看不到前一人的审核结论。仲裁员设为 `"arbitrator": true` 后可在仲裁队列维持驳回或退回重审。退回后重新开始签审，两轮审核记录都保留供审计。

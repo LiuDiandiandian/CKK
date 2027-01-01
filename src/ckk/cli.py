@@ -204,3 +204,20 @@ def review_stats(pack_dir: Path):
     except (OSError, ValueError, yaml.YAMLError) as error:
         raise typer.BadParameter(str(error)) from None
     typer.echo(json.dumps(report, ensure_ascii=False, indent=2))
+
+
+@review_app.command("web")
+def review_web(pack_dir: Path, reviewers: Path | None = typer.Option(None, "--reviewers"),
+               port: int = typer.Option(8765, min=1024, max=65535)):
+    """Start the local Web expert review studio for one package."""
+    try:
+        import uvicorn
+        from .review_studio import create_app, load_reviewers
+    except ImportError as error:
+        typer.echo("请先安装 Web 依赖：python -m pip install -e '.[web]'", err=True)
+        raise typer.Exit(1) from error
+    try:
+        studio = create_app(pack_dir, load_reviewers(reviewers) if reviewers else None)
+    except (OSError, ValueError, yaml.YAMLError) as error:
+        raise typer.BadParameter(str(error)) from None
+    uvicorn.run(studio, host="127.0.0.1", port=port, access_log=False)

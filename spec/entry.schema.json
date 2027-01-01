@@ -287,6 +287,13 @@
           },
           "title": "Reviews",
           "type": "array"
+        },
+        "arbitrations": {
+          "items": {
+            "$ref": "#/$defs/ReviewArbitration"
+          },
+          "title": "Arbitrations",
+          "type": "array"
         }
       },
       "required": [
@@ -421,6 +428,60 @@
       ],
       "title": "PregnancyStage",
       "type": "string"
+    },
+    "ReviewArbitration": {
+      "additionalProperties": false,
+      "properties": {
+        "reviewer_id": {
+          "minLength": 1,
+          "title": "Reviewer Id",
+          "type": "string"
+        },
+        "role": {
+          "minLength": 1,
+          "title": "Role",
+          "type": "string"
+        },
+        "decision": {
+          "enum": [
+            "uphold_rejection",
+            "reopen_review"
+          ],
+          "title": "Decision",
+          "type": "string"
+        },
+        "reason": {
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        },
+        "reviewed_content_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Reviewed Content Sha256",
+          "type": "string"
+        },
+        "after_review_count": {
+          "minimum": 0,
+          "title": "After Review Count",
+          "type": "integer"
+        },
+        "timestamp": {
+          "format": "date-time",
+          "title": "Timestamp",
+          "type": "string"
+        }
+      },
+      "required": [
+        "reviewer_id",
+        "role",
+        "decision",
+        "reason",
+        "reviewed_content_sha256",
+        "after_review_count",
+        "timestamp"
+      ],
+      "title": "ReviewArbitration",
+      "type": "object"
     },
     "ReviewSignature": {
       "additionalProperties": false,

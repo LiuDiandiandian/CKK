@@ -15,7 +15,8 @@ dependencies = [
 
 [project.optional-dependencies]
 local = ["sentence-transformers"]
-test = ["pytest"]
+web = ["fastapi>=0.115", "uvicorn>=0.31"]
+test = ["pytest", "fastapi>=0.115"]
 
 [project.scripts]
 ckk = "ckk.cli:app"
@@ -25,4 +26,4 @@ ckk-mcp-server = "ckk.mcp_server:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-ckk = ["*.ttl"]
+ckk = ["*.ttl", "review_studio_ui/*"]
