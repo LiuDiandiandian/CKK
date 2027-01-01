@@ -1,6 +1,6 @@
 # Clinical Knowledge Kernel · OpenCKP 0.1
 
-CKK 是面向产科指南研究的 Python 参考实现，提供 OpenCKP JSON Schema、SHACL 校验、确定性规则、证据检索、引用核验和 MCP 六工具服务。
+CKK 是面向产科指南研究的 Python 参考实现，提供 OpenCKP JSON Schema、SHACL 校验、确定性规则、证据检索、引用核验和 MCP 七工具服务。
 
 ## 安装和离线验收
 
@@ -48,14 +48,43 @@ foreach ($pack in @('obstetrics-hdp', 'obstetrics-gdm', 'obstetrics-pph-core')) 
 
 用 `ckk-mcp-server` 通过 stdio 启动。可通过 `CKK_PACK_PATHS` 传入包目录，多个目录使用系统的路径列表分隔符。SDK 可通过 `from ckk.mcp_server import Kernel` 在进程内调用。
 
-## 临床路径与人工审核
+## 临床路径
 
 每份路径定义放在知识包的 `pathways/` 下，使用 JSON 或 YAML。调用 `ckk_step_pathway` 时，`patient_metrics.elapsed_min` 是进入当前节点后经过的分钟数，`completed_actions` 填写已完成的核查项 ID。处置路径的生产发布需要两位人工专家签审。
 
-模板回填时，`modified_content` 使用 JSON 对象填写需要修改的字段，驳回时填写 `review_comment`。如果专家修改了内容，应重新导出，让下一位专家审核更新后的内容。一致性统计按审核者配对，只比较同一内容版本。
+## 专家审核
 
-```powershell
-ckk review export packs/<pack> --out review_sheet.csv --only-pending
-ckk review import packs/<pack> review_sheet.csv
-ckk review stats packs/<pack>
-```
+### 模式 A：CLI 批量审核（可用）
+
+在项目根目录运行命令。下面以 HDP 包为例。如果该包是已完成实验所用的快照，请在副本上导入审核结果。
+
+1. **导出 UTF‑8 审阅表。** 表中包含待审条目和路径、指南摘录、结构化内容，以及临床层和科普层文本。省略 `--only-pending` 可导出全部资产。
+
+   ```powershell
+   $pack = 'packs/obstetrics-hdp'
+   .\.venv\Scripts\ckk.exe review export $pack --out review_sheet.csv --only-pending
+   ```
+
+2. **由专家回填签审列，再保存为 UTF‑8 CSV。** 保留原列名、资产 ID 和 `asset_revision_sha256`。暂不审核的行将所有签审列留空。
+
+   | 列名 | 填写内容 |
+   |---|---|
+   | `reviewer_id` | 专家本人使用的唯一且稳定的 ID |
+   | `reviewer_role` | 专家的实际角色，例如 `obstetrician`。导入拒绝 `machine_reviewer` |
+   | `decision` | `approved` 通过、`modified` 修改后通过、`rejected` 驳回 |
+   | `modified_content` | 仅在 `modified` 时填写 JSON 对象，例如 `{"dual_expression":{"clinician_layer":"专家修订后的临床表述"}}`。如修改列表，填写完整的新列表 |
+   | `review_comment` | 审核意见。选择 `rejected` 时必须写明原因 |
+   | `review_duration_sec` | 实际审核耗时，单位为秒，填写非负整数 |
+
+3. **导入并查看统计。** 导入会在临时副本写入签审记录、刷新清单哈希，并在严格校验通过后更新知识包。统计以 JSON 输出通过率、字段修改率、平均耗时、驳回原因和 Cohen’s κ。有同一内容版本的成对审核时才纳入一致性计算。
+
+   ```powershell
+   .\.venv\Scripts\ckk.exe review import $pack review_sheet.csv
+   .\.venv\Scripts\ckk.exe review stats $pack
+   ```
+
+普通条目经一位专家通过后发布。高风险条目和所有临床路径首轮通过后进入 `first_reviewed`，需要另一位专家独立批准同一内容版本才能发布。若首位专家修改了内容，先导入其审核，再重新导出供第二位专家审阅。
+
+### 模式 B：Web 专家审核台（尚未实现）
+
+当前没有可启动的 Web 审核界面。来源文档双栏对照、路径图预览、网页计时和在线签审仍在规划中。现阶段使用上面的 CLI 流程进行人工审核。
